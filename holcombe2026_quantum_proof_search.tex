@@ -1,0 +1,1047 @@
+\documentclass[11pt]{article}
+
+% Encoding
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% Math
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{physics}
+
+% Tables
+\usepackage{booktabs}
+\usepackage{array}
+
+% Figures
+\usepackage{graphicx}
+
+% Layout
+\usepackage[margin=1in]{geometry}
+
+% Lists
+\usepackage{enumitem}
+
+% Captions and floats
+\usepackage{caption}
+\usepackage{float}
+
+% Links
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}{Definition}
+\newtheorem{observation}{Observation}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title{Quantum Amplification of Learned Heuristics: Optimal Speedups for Verifier-Guided Proof Search}
+\author{James Holcombe \\ Georgia Institute of Technology \\ \texttt{jholcombe34@gatech.edu}}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Neural theorem provers search over candidates from a learned policy and a deterministic verifier, requiring $\Theta(1/p_{\text{success}})$ verifier calls classically. We show that amplitude amplification over a policy-biased state finds a valid proof in $O(1/\sqrt{p_{\text{success}}})$ verifier queries (Theorem~1), prove the matching BBBV lower bound (Theorem~2), and show that noisy Process Reward Model (PRM)-guided quantum backtracking retains the quadratic scaling form under a path-safe constant-gap condition, with scaling applied to an effective tree size that may be inflated by false positives (Theorem~3). We then measure effective Markov order and branching concentration for two theorem provers on 995 LeanDojo theorems, finding depth-dependent context order ($k^* = 3$ for short proofs, $> 5$ for long) and a concentration--context tradeoff ($b_{\text{eff}} = 2.1$ vs.\ $13.7$). Closed-loop proving on a 41-theorem prescreened provable cohort shows no detectable decrease at $k = 5$, while $k \geq 2$ preserves most success and $C_{\text{prep}}$ is negligible relative to verifier cost at measured $b_{\text{eff}} = 2.1$.
+
+Central message: quantum search gives an optimal quadratic amplifier of learned heuristics; practical advantage is governed by verifier gate cost and hardware clock ratio.
+\end{abstract}
+
+\bigskip
+
+%% ========================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The frontier of automated reasoning has shifted toward \textit{inference-time compute scaling}: neural models that spend large computational budgets at inference time searching over candidate solutions. In formal mathematics, systems such as AlphaProof (Hubert et al.)~\cite{ref1}, DeepSeek-Prover~\cite{ref2}, and LeanDojo~\cite{ref3} use LLMs fine-tuned on proof corpora to propose tactic sequences, then filter proposals through a deterministic proof kernel (e.g., the Lean~4 type checker). The standard paradigm is:
+
+\begin{enumerate}
+    \item \textbf{Generate} $N$ candidate tactic sequences from a learned policy $\pi_\theta$.
+    \item \textbf{Verify} each candidate against the proof kernel $V$.
+    \item \textbf{Return} the first valid proof, or declare failure.
+\end{enumerate}
+
+This ``Best-of-$N$'' strategy requires $N = \Theta(1/p_{\text{success}})$ verifier calls to find a proof with constant probability under i.i.d.\ sampling with replacement, where $p_{\text{success}} = \sum_{\tau \in \mathrm{Sol}} p_\pi(\tau)$ is the total probability mass the policy places on valid proofs. (In practice, many provers use beam search or MCTS rather than i.i.d.\ sampling; the $\Theta(1/p_{\text{success}})$ baseline applies to the independent-sampling regime.)
+
+A natural question arises: \textit{can quantum computation reduce the number of verifier calls?}
+
+We answer affirmatively. By encoding the policy's probability distribution into the amplitudes of a quantum state, we construct an initial superposition that is ``biased'' toward likely proofs. Amplitude amplification against the verifier oracle then finds a valid proof in $O(1/\sqrt{p_{\text{success}}})$ verifier queries---a quadratic improvement. We prove this is optimal: no quantum algorithm can do better in the black-box verifier model.
+
+This result has a clean interpretation. The classical policy provides a probability measure over candidate proofs. Quantum mechanics provides the square root. The quantum algorithm \textit{inherits} whatever heuristic quality the classical model has learned, and \textit{amplifies} it by an optimal quadratic factor.
+
+\textbf{What is new vs.\ standard advice-based quantum search?} Theorem~1 is standard amplitude amplification once $A_\pi$ and $O_V$ are given. Our contribution is the theorem-proving interface: (i)~a formal EOS-padded mapping from variable-length autoregressive proofs to fixed registers, (ii)~an explicit compilation/cost model for $A_\pi$ with Markov truncation and offline memory $M_{\text{prep}}$, (iii)~end-to-end feasibility conditions coupling $p_{\text{success}}$, $C_{\text{prep}}$, and $C_V$, (iv)~a noisy-PRM backtracking guarantee under path-safe margin assumptions, and (v)~empirical calibration of $k^*$ and $b_{\text{eff}}$, with closed-loop validation that truncation preserves $p_{\text{success}}$.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+    \item \textbf{Heuristic-Biased Quantum Proof Search (HBQPS).} We show how to convert an autoregressive LLM policy into a non-uniform quantum initial state and apply amplitude amplification against a deterministic proof kernel, achieving $O(1/\sqrt{p_{\text{success}}})$ verifier queries with explicit gate costs (Theorem~1).
+
+    \item \textbf{Worst-case optimality.} We prove a matching $\Omega(1/\sqrt{p_{\text{success}}})$ lower bound via reduction to the BBBV theorem, establishing worst-case optimality in the black-box verifier model (Theorem~2).
+
+    \item \textbf{Conditional robustness to noisy oracles.} We prove that quantum backtracking with a noisy Process Reward Model as the pruning predicate preserves the quadratic speedup, provided the PRM has a constant accuracy gap $\epsilon > 0$ along at least one solution path (Theorem~3). The overhead is $O(1/\epsilon^2 \cdot \log d)$ per oracle application.
+
+    \item \textbf{The generation-verification separation.} We identify the scaling condition under which the quantum advantage survives end-to-end, showing it applies strictly to the verification bottleneck (Observation~1).
+
+    \item \textbf{Feasibility analysis.} We provide gate-level cost estimates for a dependent-type-checking oracle, with an illustrative $10^5$--$10^6$ T-gate range per verification call (Section~\ref{sec:lean}).
+
+    \item \textbf{Closed-loop validation.} We measure $p_{\text{success}}(k)$ directly on a 41-theorem prescreened provable LeanDojo cohort, finding no detectable decrease at $k = 5$ vs full context and negligible $C_{\text{prep}}$ relative to $C_V$ for concentrated policies ($b_{\text{eff}} \approx 2$), so break-even reduces to a $p_{\text{success}}$-retention check (Section~\ref{sec:closed_loop}).
+
+    \item \textbf{Finite-sample certification rule.} We give a paired, theorem-level certification theorem for truncation decisions under sampling uncertainty, using transformed margins and paired bootstrap lower confidence bounds with optional Holm correction across $k$ values (Section~\ref{sec:closed_loop}).
+\end{enumerate}
+
+\textbf{Positioning.} This is primarily a quantum algorithms paper (Theorems~1--3), with feasibility and empirical sections calibrating assumptions that determine end-to-end relevance. Theorem~4 provides a finite-sample certification rule for truncation decisions. Section~\ref{sec:empirical} can also be read as a self-contained empirical companion on context dependence in neural theorem provers.
+
+\subsection{Paper organization}
+
+Section~\ref{sec:prelim} reviews the necessary quantum algorithmic primitives. Section~\ref{sec:formulation} formalizes the proof search problem and states our assumptions explicitly. Section~\ref{sec:main} presents the HBQPS algorithm and its optimality. Section~\ref{sec:noisy} analyzes robustness to noisy pruning oracles. Section~\ref{sec:lean} provides the Lean~4 case study with gate-cost estimates. Section~\ref{sec:empirical} presents the first empirical measurements of effective Markov order for tactic distributions in two neural theorem provers, validates Markov truncation via closed-loop proving experiments, and grounds the state preparation cost analysis with real parameters. Section~\ref{sec:related} discusses related work. Section~\ref{sec:conclusion} concludes.
+
+\textbf{Reader map.} Readers focused on quantum algorithms can prioritize Sections~\ref{sec:formulation}--\ref{sec:noisy}. Readers focused on theorem-proving measurements can prioritize Section~\ref{sec:empirical} and the calibrated scenarios in Section~\ref{sec:lean_e2e}.
+
+\bigskip
+
+%% ========================================================================
+\section{Preliminaries}
+\label{sec:prelim}
+
+We briefly review the quantum algorithmic tools used in this paper. Readers familiar with amplitude amplification and quantum backtracking may skip to Section~\ref{sec:formulation}.
+
+\subsection{Amplitude amplification}
+
+\textbf{Theorem (Brassard, H{\o}yer, Mosca, Tapp~\cite{ref4}).} Let $A$ be a quantum algorithm that prepares a state $\ket{\Psi} = A\ket{0}$ such that measuring $\ket{\Psi}$ yields a ``good'' outcome with probability $p > 0$. Let $O$ be an oracle that marks good outcomes by flipping their phase. Then there exists a quantum algorithm that finds a good outcome with constant probability $\geq 2/3$ using $O(1/\sqrt{p})$ applications of $A$, $A^{-1}$, and $O$.
+
+When $A$ prepares a uniform superposition, this reduces to Grover's algorithm~\cite{ref5}. The key generalization is that $A$ can prepare \textit{any} initial state, and the speedup depends on the overlap of that state with the target subspace.
+
+\subsection{Quantum minimum finding}
+
+\textbf{Theorem (D{\"u}rr--H{\o}yer~\cite{ref6}).} Given oracle access to a function $f: \{1, \ldots, N\} \to \mathbb{R}$, the minimum of $f$ can be found with high probability using $O(\sqrt{N})$ evaluations of $f$.
+
+\subsection{Quantum backtracking}
+
+\textbf{Theorem (Montanaro~\cite{ref7}).} Let $\mathcal{T}$ be a tree of depth $d$ with $T$ total nodes (internal and leaf), equipped with a predicate $P$ that determines whether a node should be pruned (i.e., whether the subtree rooted at that node contains no solutions). There exists a quantum algorithm that determines whether $\mathcal{T}$ contains a ``marked'' leaf using $O(\sqrt{T} \cdot d^{3/2})$ evaluations of $P$.
+
+\subsection{Noisy amplitude amplification}
+
+\textbf{Theorem (H{\o}yer, Mosca, de Wolf~\cite{ref8}).} If the marking oracle has bounded two-sided error $\eta < 1/2$, Grover search can be made to succeed with high probability. The approach reduces the per-query error to $\delta$ via majority vote over $m = O(\log(1/\delta))$ repetitions of the noisy oracle, then runs standard Grover search with the error-reduced oracle. The total number of raw oracle calls is $O(\sqrt{N} / (1 - 2\eta))$ when the error reduction is optimized, or equivalently $O(\sqrt{N} \cdot m)$ raw calls when targeting residual error $\delta$ per query.
+
+\bigskip
+
+%% ========================================================================
+\section{Problem Formulation}
+\label{sec:formulation}
+
+\subsection{The Quantum Proof Search Problem}
+
+\begin{definition}[Quantum Proof Search Problem --- QPSP]
+\label{def:qpsp}
+An instance consists of:
+\begin{itemize}
+    \item An initial proof state $g_0$ (the theorem to be proved).
+    \item A tactic vocabulary $\mathcal{A}$ with $|\mathcal{A}| = a$.
+    \item A maximum proof depth $d$.
+    \item A learned policy $\pi_\theta$ that, given a proof context $(g_0, \tau_1, \ldots, \tau_{i-1})$, produces a distribution over $\mathcal{A}$ for the next tactic $\tau_i$.
+    \item A deterministic verifier $V$ such that $V(g_0, \tau) = 1$ if the tactic sequence $\tau = (\tau_1, \ldots, \tau_k)$ with $k \leq d$ constitutes a valid proof of $g_0$, and $V(g_0, \tau) = 0$ otherwise.
+\end{itemize}
+The goal is to find $\tau \in \mathcal{A}^{\leq d}$ such that $V(g_0, \tau) = 1$, given the promise that $p_{\text{success}} > 0$ (i.e., at least one valid proof exists in the support of $\pi_\theta$).
+\end{definition}
+
+\begin{definition}
+\label{def:psuccess}
+The \emph{success probability} of the policy is:
+\[
+p_{\text{success}} = \sum_{\tau \in \mathrm{Sol}} p_\pi(\tau)
+\]
+where $\mathrm{Sol} = \{\tau \in \mathcal{A}^{\leq d} : V(g_0, \tau) = 1\}$ and $p_\pi(\tau) = \prod_{i=1}^{|\tau|} \pi_\theta(\tau_i \mid g_0, \tau_{1:i-1})$. (After EOS padding, variable-length sequences in $\mathcal{A}^{\leq d}$ are embedded into $\mathcal{A}^d$; the sum is equivalent under either convention.)
+\end{definition}
+
+\subsection{Assumption table}
+
+All results in this paper rely on the following assumptions. We state them upfront so that each theorem can reference them by label.
+
+\begin{table}[H]
+\centering
+\caption{Assumptions.}
+\label{tab:assumptions}
+\small
+\begin{tabular}{@{}l p{10cm} l@{}}
+\toprule
+Label & Assumption & Used in \\
+\midrule
+\textbf{A1} & \textbf{Coherent state preparation.} The policy $\pi_\theta$ can be encoded as a unitary $A_\pi$ that prepares $\ket{\Psi_\pi} = \sum_\tau \sqrt{p_\pi(\tau)} \ket{\tau}$ at gate cost $C_{\text{prep}}$. & Thm~1, Thm~2 \\
+\textbf{A2} & \textbf{Reversible verifier.} The verifier $V$ can be implemented as a reversible quantum circuit $O_V$ at gate cost $C_V$. & Thm~1, Thm~2, Obs~1 \\
+\textbf{A3} & \textbf{Fresh-randomness oracle model.} The noisy PRM is modeled as a unitary $\tilde{O}_P$ acting on input, output, and a fresh ancilla register $\ket{r}$ initialized to $\ket{0}$. Each application uses an independent ancilla, so errors across calls are independent when the ancilla registers are distinct. & Thm~3 \\
+\textbf{A4} & \textbf{Path-safe effective margin.} There exists at least one valid root-to-leaf path along which the \emph{effective} per-call error probability of $\tilde{O}_P$ is at most $1/2-\epsilon$ at every node (i.e., the oracle is correct with probability $\geq 1/2+\epsilon$), for some constant $\epsilon > 0$. & Thm~3 \\
+\textbf{A5} & \textbf{No qRAM.} We do not assume access to quantum random-access memory. All data is loaded via explicit circuit construction. & All results \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Discussion of A1.} This is the most demanding assumption. Section~\ref{sec:hbqps} provides the explicit construction and cost analysis. Crucially, $A_\pi$ does \textit{not} require coherent LLM inference at runtime, but it does require an explicit compiled representation of conditional probabilities. In our setting this means:
+\begin{itemize}
+    \item an offline classical pass to extract top-$b$ conditional distributions for each retained context key;
+    \item canonicalization of tactic strings to a finite tactic-ID vocabulary used as register labels and control keys;
+    \item quantization of each probability/rotation angle to finite precision ($q$ bits);
+    \item compilation of those values into multiplexed controlled-rotation circuits.
+\end{itemize}
+Under this model, online quantum cost is captured by $C_{\text{prep}}$, while offline classical storage scales with the number of retained context keys and $(b \cdot q)$ parameters per key. We assume explicit circuit construction (A5), not qRAM. The sensitivity of the algorithm to approximate compilation of $A_\pi$ (finite-precision angles, Markov truncation error) is analyzed in Section~\ref{sec:hbqps} (``Approximate $A_\pi$ sensitivity'').
+
+\textbf{Discussion of A2.} Any classical computation can be made reversible with at most polynomial overhead (Bennett~\cite{ref9}). We provide concrete gate estimates for the Lean~4 kernel in Section~\ref{sec:lean}.
+
+\textbf{Discussion of A3 (oracle model).} In quantum backtracking, the pruning oracle must be applied coherently (as a unitary, not as a measured classical query). We model the noisy PRM as a unitary $\tilde{O}_P$ that acts on the input register, an output qubit, and a fresh ancilla register initialized to $\ket{0}$. The ancilla models the source of randomness. In practice this corresponds to randomized inference mechanisms (e.g., temperature sampling, stochastic ensembles, randomized quantization/noise injection), not to fixed deterministic weights alone. Because each call uses an \textit{independent} ancilla register, errors across calls are independent even within a coherent computation. This fresh-randomness model is standard in bounded-error quantum oracle analysis (see H{\o}yer, Mosca, de Wolf~\cite{ref8}). Coherent error reduction then proceeds by applying $\tilde{O}_P$ to $m$ independent ancilla registers, computing a reversible majority vote on the $m$ output qubits, using the majority result for the phase oracle, and uncomputing all intermediate registers.
+
+\begin{remark}[Deterministic-with-fixed-bias regime]
+If the oracle is closer to deterministic-with-fixed-bias (little or no per-call randomness), Chernoff-style amplification from independent trials is no longer directly justified. In that regime, Theorem~\ref{thm:noisy} should be interpreted as conditional on an explicit source of fresh randomness; extending the result to strongly correlated or adversarial PRM errors is open.
+\end{remark}
+
+\textbf{Discussion of A4.} This assumption requires that the PRM is \textit{better than random} (by a constant gap $\epsilon$) at identifying solution-path nodes, along at least one valid path, \textit{after combining all noise sources into an effective per-call error rate}. The PRM may be arbitrarily wrong elsewhere in the tree. Three points are worth noting:
+
+\begin{itemize}
+    \item \textit{This is weaker than requiring global PRM accuracy.} A4 is a local condition on one path, not a global condition on the entire tree.
+    \item \textit{The gap $\epsilon$ determines the repetition cost.} Theorem~3 computes exactly how many coherent oracle repetitions are needed as a function of $\epsilon$ and $d$.
+    \item \textit{Empirical validation is needed.} Whether current PRMs satisfy this condition on standard benchmarks is an open empirical question. We view A4 as identifying a concrete, testable precondition: measure per-node PRM accuracy along known solution paths on datasets like miniF2F.
+\end{itemize}
+
+\subsection{Complexity metrics}
+
+To avoid conflating different cost measures, we explicitly distinguish:
+
+\begin{table}[H]
+\centering
+\caption{Complexity metrics.}
+\label{tab:metrics}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Metric & Definition & Notation \\
+\midrule
+\textbf{Query complexity} & Number of oracle calls (to $O_V$ or $\tilde{O}_P$) & $Q(\cdot)$ \\
+\textbf{Gate complexity} & Total number of elementary quantum gates & $G(\cdot)$ \\
+\textbf{Logical qubits} & Number of logical qubits required & $W(\cdot)$ \\
+\textbf{Offline parameter memory} & Classical bits for compiled $A_\pi$ angle tables & $M_{\text{prep}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All asymptotic results in Sections~\ref{sec:main}--\ref{sec:noisy} are stated in terms of query complexity. Section~\ref{sec:lean} converts to gate complexity for the specific case of a Lean~4 oracle.
+
+\subsection{Notation}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l l@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$g_0$ & Initial proof state (theorem to be proved) \\
+$\mathcal{A}$, $a$ & Tactic vocabulary, its size \\
+$b$ & Beam width / top-$b$ truncation parameter for $\mathcal{A}$ \\
+$d$ & Maximum proof depth \\
+$\pi_\theta$ & Learned policy (LLM) \\
+$p_\pi(\tau)$ & Probability of tactic sequence $\tau$ under $\pi_\theta$ \\
+$V$, $O_V$ & Verifier (classical), verifier oracle (quantum) \\
+$\mathrm{Sol}$ & Set of valid proofs $\{\tau : V(g_0, \tau) = 1\}$ \\
+$p_{\text{success}}$ & $\sum_{\tau \in \mathrm{Sol}} p_\pi(\tau)$; policy mass on valid proofs \\
+$A_\pi$ & State preparation unitary encoding $\pi_\theta$ \\
+$C_{\text{prep}}$ & Gate cost of one application of $A_\pi$ \\
+$C_V$ & Gate cost of one application of $O_V$ \\
+$C_{\text{class}}$ & Classical per-sample cost (generation + verification) \\
+$\kappa$ & Quantum-to-classical gate clock ratio \\
+$k$ & Markov truncation order for state preparation \\
+$\tilde{P}$ & Noisy PRM pruning predicate \\
+$\tilde{O}_P$ & Noisy PRM unitary (fresh-randomness model) \\
+$\hat{O}_P^{(m)}$ & Error-reduced PRM oracle ($m$-fold coherent majority vote) \\
+$\eta(\sigma)$, $\eta_-(\sigma)$, $\eta_+(\sigma)$ & Total, false-negative, and false-positive PRM error rates \\
+$\eta_{\text{sys},+}^{(i)}$, $\eta_{\text{eff},+}^{(i)}$ & Systematic and effective depth-$i$ false-positive rates \\
+$\epsilon$ & Gap parameter: PRM is correct with probability $\geq 1/2 + \epsilon$ on solution path \\
+$T_{\text{pruned}}$, $T_{\text{eff}}$ & Pruned tree size (perfect oracle), effective tree size (noisy oracle) \\
+$b_{\text{eff}}^{(i)}$ & Effective branching factor at depth $i$ under perfect pruning \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bigskip
+
+%% ========================================================================
+\section{Main Results}
+\label{sec:main}
+
+Sections~\ref{sec:main}--\ref{sec:noisy} present the main results. This section gives HBQPS for perfect verifiers (Theorem~\ref{thm:hbqps}), the matching BBBV-based lower bound (Theorem~\ref{thm:lower}), and the end-to-end scaling condition (Observation~\ref{obs:scaling}).
+Section~\ref{sec:noisy} then extends the framework to noisy oracles (Theorem~\ref{thm:noisy}).
+
+\subsection{The HBQPS algorithm}
+\label{sec:hbqps}
+
+\textbf{Handling variable-length proofs.} QPSP is defined over $\mathcal{A}^{\leq d}$, but amplitude amplification requires a fixed-dimension register. We introduce a distinguished end-of-proof token $\tau_{\text{eos}} \in \mathcal{A}$. A proof of length $k < d$ is encoded as $(\tau_1, \ldots, \tau_k, \tau_{\text{eos}}, \ldots, \tau_{\text{eos}})$, padded to length $d$. The policy assigns $\pi_\theta(\tau_{\text{eos}} \mid \cdot) > 0$ once all goals are closed, and the verifier ignores tokens after the first $\tau_{\text{eos}}$. The padded space $\mathcal{A}^d$ also contains syntactically possible but semantically junk strings (e.g., non-EOS tokens after EOS); these are treated as invalid by $V$, and practical policies place negligible mass on them once EOS is emitted. Likewise, premature EOS emissions (before goals are closed) are rejected by $V$, so their probability mass is outside $\mathrm{Sol}$ and excluded from $p_{\text{success}}$. All superpositions and oracle evaluations are thus over $\mathcal{A}^d$ (fixed length), with variable-length proofs embedded via this padding.
+
+\textbf{Construction of $A_\pi$.} We prepare the biased initial state via a sequence of $d$ controlled unitaries (Figure~\ref{fig:circuit}a). For tractability, we assume the policy's branching factor is truncated to the top-$b$ tactics at each step (including $\tau_{\text{eos}}$, so $b$ choices per position as is standard in practice, with $b \ll a$). The state preparation proceeds layer by layer:
+\[
+A_\pi = U_d \cdot U_{d-1} \cdots U_1
+\]
+where $U_i$ acts on the $i$-th tactic register (of $\lceil \log_2 b \rceil$ qubits), controlled on registers $1$ through $i-1$:
+\[
+U_i \ket{0}_i = \sum_{j=1}^{b} \sqrt{\pi_\theta(\tau_i = j \mid \tau_{1:i-1})} \ket{j}_i
+\]
+Each $U_i$ is a controlled state preparation over $b$ outcomes. Using the Shende--Bullock--Markov decomposition~\cite{ref10}, a single unconditional $b$-outcome state preparation requires $O(b)$ rotation and CNOT gates. The full controlled version, conditioned on $i-1$ prior registers of $\lceil \log_2 b \rceil$ qubits each, is implemented by a multiplexed rotation circuit: with Markov order $k$, there are $b^k$ distinct control settings (one per $k$-gram of prior tactics, in the worst case; unreachable $k$-grams can be pruned from the compiled circuit), each requiring $O(b)$ rotations, yielding $O(b^{k+1})$ gates per layer and $O(d \cdot b^{k+1})$ total.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/hbqps_circuit.pdf}
+\caption{The HBQPS circuit. (a)~State preparation $A_\pi = U_d \cdots U_2 \, U_1$: each $U_i$ prepares the $i$-th tactic register in superposition, controlled on all previous registers. (b)~One Grover iteration: $A_\pi$ prepares the policy-biased state, $O_V$ marks valid proofs via phase kickback, $A_\pi^{-1}$ and $S_0$ complete the diffusion operator. The iteration is repeated $O(1/\sqrt{p_{\text{success}}})$ times.}
+\label{fig:circuit}
+\end{figure}
+
+\textbf{Cost analysis.} The total gate cost depends on how the conditional probabilities are encoded:
+
+\begin{itemize}
+    \item \textbf{Exact tree-structured preparation (exponential baseline).} Precompute a classical guidance tree of depth $d$ with branching factor $b$, storing the top-$b$ conditional probabilities at each of the $\sum_{i=0}^{d-1} b^i = O(b^d)$ nodes. Compile these as controlled rotation angles into a fixed circuit. The gate cost is:
+    \[
+    C_{\text{prep}} = O(b^d \cdot b) = O(b^{d+1})
+    \]
+    If each stored angle uses $q$ bits of precision, the associated classical parameter table is $M_{\text{prep}} = O(b^d \cdot b \cdot q)$ bits.
+
+    \item \textbf{Markov-truncated preparation.} If $\pi_\theta(\tau_i \mid \tau_{1:i-1}) \approx \pi_\theta(\tau_i \mid \tau_{i-k:i-1})$ for a context window of size $k = O(1)$, the cost reduces to:
+    \[
+    C_{\text{prep}} = O(d \cdot b^{k+1})
+    \]
+    with parameter memory $M_{\text{prep}} = O(d \cdot b^{k+1} \cdot q)$ bits in the same compilation model, which is polynomial in both $d$ and $b$. Whether this approximation is valid for real LLM-based tactic policies is an empirical question. LLM tactic predictors condition on the full proof state (which summarizes the history), not on the raw tactic sequence, so the effective conditional dependence may be short even when $d$ is large. In Section~\ref{sec:empirical}, we provide the first empirical measurements of the effective Markov order $k$ for two neural theorem provers, finding that $k$ is depth-dependent: $k^* = 3$ for short proofs (depth $\leq 4$), $k^* \approx 5$ for medium proofs (depth 5--8), and $k^* > 5$ for long proofs (depth $\geq 9$).
+\end{itemize}
+
+An important caveat: Markov truncation reduces $C_{\text{prep}}$ but may also reduce $p_{\text{success}}$, since sampling from $\pi_k$ instead of $\pi_{\text{full}}$ could miss context-dependent correlations that the LLM exploits. If truncation significantly degrades the policy's proof-finding ability, the quadratic speedup applies to a smaller $p_{\text{success}}$, potentially negating the gate-cost savings. The KL measurements in Section~\ref{sec:empirical} bound the \textit{distributional} divergence introduced by truncation; whether this translates to a proportionate drop in $p_{\text{success}}$ depends on the structure of the solution space and remains an open empirical question (see Section~\ref{sec:conclusion}, Open Problem~4).
+
+\textbf{The verifier oracle $O_V$.} The verifier acts as a phase-marking oracle:
+\[
+O_V \ket{\tau} = (-1)^{V(g_0, \tau)} \ket{\tau}
+\]
+implemented by running the reversible verification circuit and applying a phase kickback via an ancilla qubit.
+
+\begin{theorem}[HBQPS --- Heuristic-Biased Quantum Proof Search]
+\label{thm:hbqps}
+Under assumptions A1, A2, and A5 (Table~\ref{tab:assumptions}), there exists a quantum algorithm (Figure~\ref{fig:circuit}b) that, given an instance of QPSP with $p_{\text{success}} > 0$, finds a valid proof $\tau \in \mathrm{Sol}$ with probability $\geq 2/3$ using:
+\[
+Q_{\text{HBQPS}} = O\!\left(\frac{1}{\sqrt{p_{\text{success}}}}\right) \text{ verifier queries}
+\]
+and total gate complexity:
+\[
+G_{\text{HBQPS}} = O\!\left(\frac{2C_{\text{prep}} + C_V}{\sqrt{p_{\text{success}}}}\right)
+\]
+\end{theorem}
+
+\begin{proof}
+The initial state $\ket{\Psi_\pi} = A_\pi \ket{0}$ has squared overlap with the solution subspace:
+\[
+\alpha^2 = \sum_{\tau \in \mathrm{Sol}} p_\pi(\tau) = p_{\text{success}}
+\]
+By Brassard et al.~\cite{ref4}, amplitude amplification using $A_\pi$ as the state-preparation operator and $O_V$ as the marking oracle finds a state in the solution subspace after:
+\[
+\left\lceil \frac{\pi}{4 \arcsin(\sqrt{p_{\text{success}}})} \right\rceil - 1 = O\!\left(\frac{1}{\sqrt{p_{\text{success}}}}\right)
+\]
+iterations, each requiring one application of $A_\pi$, one of $A_\pi^{-1}$, and one of $O_V$. Standard repetition boosts success probability to $\geq 2/3$. The gate complexity per iteration is $2C_{\text{prep}} + C_V$ (since $A_\pi^{-1}$ has the same cost as $A_\pi$).
+\end{proof}
+
+\begin{remark}
+When $p_{\text{success}}$ is unknown, one can use the exponential search strategy of Boyer et al.~\cite{ref11}: run amplitude amplification with geometrically increasing iteration counts $1, 2, 4, 8, \ldots$ The expected total number of queries remains $O(1/\sqrt{p_{\text{success}}})$.
+\end{remark}
+
+\begin{remark}[Standard core, domain-specific wrapper]
+Theorem~\ref{thm:hbqps} is an application of standard amplitude amplification~\cite{ref4} once $A_\pi$ and $O_V$ are defined. The non-trivial work in this paper is the proof-search-specific wrapper: EOS-fixed registers for variable-length traces, explicit $C_{\text{prep}}$/$M_{\text{prep}}$ scaling, and empirical calibration of the Markov truncation assumptions that make $A_\pi$ compilable.
+\end{remark}
+
+\textbf{Approximate $A_\pi$ sensitivity.} Let $\ket{\Psi} = A_\pi\ket{0}$ and $\ket{\tilde{\Psi}} = \tilde{A}_\pi\ket{0}$ with $\|\ket{\tilde{\Psi}} - \ket{\Psi}\|_2 \le \delta$. If $\Pi_{\mathrm{Sol}}$ projects onto valid proofs, define $p := \braket{\Psi|\Pi_{\mathrm{Sol}}|\Psi}$ and $\tilde{p} := \braket{\tilde{\Psi}|\Pi_{\mathrm{Sol}}|\tilde{\Psi}}$. Then
+\[
+\begin{aligned}
+|\tilde{p} - p|
+&= |\!\braket{\tilde{\Psi}|\Pi_{\mathrm{Sol}}|\tilde{\Psi}} - \braket{\Psi|\Pi_{\mathrm{Sol}}|\Psi}\!| \\
+&\le \|\ket{\tilde{\Psi}} - \ket{\Psi}\|\,
+(\|\Pi_{\mathrm{Sol}}\ket{\tilde{\Psi}}\| + \|\Pi_{\mathrm{Sol}}\ket{\Psi}\|) \\
+&\le \delta \cdot 2 = 2\delta
+\end{aligned}
+\]
+where the last step uses $\|\Pi_{\mathrm{Sol}}\|_{\mathrm{op}} \le 1$ (since $\Pi_{\mathrm{Sol}}$ is a projector) and the triangle inequality.
+So if $p > 2\delta$, amplitude amplification with $\tilde{A}_\pi$ still achieves
+\[
+O\!\left(\frac{1}{\sqrt{\tilde{p}}}\right)
+=
+O\!\left(\frac{1}{\sqrt{p-2\delta}}\right).
+\]
+In particular, small state-preparation error perturbs the overlap linearly and preserves the quadratic scaling regime.
+
+If the compiled circuit uses $L_{\text{rot}}$ controlled rotations and each angle has absolute synthesis error at most $\eta$, first-order perturbation gives $\delta = O(L_{\text{rot}}\eta)$. In the Markov-truncated model, $L_{\text{rot}} = \Theta(d\,b^{k+1})$, so maintaining overlap loss at most $\varepsilon$ requires $\eta = O(\varepsilon/L_{\text{rot}})$, i.e., $q = \Omega(\log_2(L_{\text{rot}}/\varepsilon))$ bits of angle precision.
+
+\subsection{Optimality}
+
+\begin{theorem}[Lower bound]
+\label{thm:lower}
+In the black-box verifier model, for infinitely many QPSP instances with success probability $p_{\text{success}}$, any quantum algorithm requires:
+\[
+Q = \Omega\!\left(\frac{1}{\sqrt{p_{\text{success}}}}\right)
+\]
+verifier queries in the worst case over verifier instances and policy distributions, even given full classical knowledge of $\pi_\theta$.
+\end{theorem}
+
+\begin{proof}
+We reduce to the unstructured search lower bound of Bennett, Bernstein, Brassard, and Vazirani~\cite{ref12}.
+
+Fix $M$ and consider instances where the policy is uniform on a support set $S$ of size $M$, i.e., $p_\pi(\tau)=1/M$ for $\tau\in S$, and zero otherwise. Let the verifier mark exactly one unknown element $\tau^\star\in S$.
+
+Then $p_{\text{success}} = 1/M$, and solving QPSP is exactly unstructured search over $M$ items with one marked element. BBBV implies $\Omega(\sqrt{M})$ oracle queries are required. Substituting $M=1/p_{\text{success}}$ gives $\Omega(1/\sqrt{p_{\text{success}}})$.
+
+Knowing $\pi_\theta$ does not reveal $\tau^\star$, so the lower bound still applies with full policy knowledge.
+\end{proof}
+
+\begin{corollary}
+\label{cor:optimal}
+HBQPS is asymptotically optimal in the worst case for QPSP in the black-box verifier model.
+\end{corollary}
+
+\begin{remark}[Scope of Theorem~\ref{thm:lower}]
+The lower bound is a worst-case statement (via the uniform-policy unstructured-search reduction). It does not rule out better bounds for restricted, structured policy families. Whether realistic theorem-proving policies (e.g., heavy-tailed or hierarchically decomposable distributions) admit sub-$O(1/\sqrt{p_{\text{success}}})$ scaling under additional assumptions is open.
+\end{remark}
+
+\subsection{The generation-verification separation}
+
+\begin{observation}[End-to-end scaling condition]
+\label{obs:scaling}
+Let $C_{\text{class}}$ denote the classical per-sample cost of generating one candidate and evaluating $V$. Comparing leading-order operation counts across models: the classical Best-of-$N$ strategy uses $\Theta(C_{\text{class}} / p_{\text{success}})$ classical operations, while HBQPS uses $\Theta((2C_{\text{prep}} + C_V) / \sqrt{p_{\text{success}}})$ quantum gates (Theorem~\ref{thm:hbqps}). Ignoring constant factors hidden by asymptotic notation, the quantum operation count is smaller when:
+\[
+\sqrt{p_{\text{success}}} < \frac{C_{\text{class}}}{2C_{\text{prep}} + C_V}
+\]
+\end{observation}
+
+This comparison is between operation counts in their respective computational models and does not account for differences in physical clock rates, error correction overhead, or hardware-specific constant factors. Note the structural asymmetry: $C_{\text{class}}$ is dominated by the LLM forward pass ($\sim 10^{10}$ multiply-accumulate operations for a 7B-parameter model), whereas the quantum denominator $2C_{\text{prep}} + C_V$ involves only symbolic operations (state preparation from the learned distribution and type-checking), with no neural-network inference in the loop. This makes the ratio $C_{\text{class}} / (2C_{\text{prep}} + C_V)$ structurally large when $C_{\text{prep}}$ is controlled. (A classical algorithm that precomputes and caches candidate proofs from the policy, then verifies them in a second pass, would have $C_{\text{class}} = C_V$ per cached candidate plus amortized generation cost; this changes the numerator in the break-even condition, but even in this cached regime the verifier-call-count advantage remains quadratic.)
+
+The condition is most plausible when: (a)~$p_{\text{success}}$ is small (hard problems where the LLM is struggling), and (b)~$C_{\text{prep}}$ is controlled (e.g., via low-order Markov truncation). If $C_{\text{prep}}$ is exponential in depth (tree-structured preparation), the condition typically fails despite the query-complexity advantage.
+
+To connect operation counts to wall-clock time, one must introduce a hardware-dependent factor $\kappa$ representing the ratio of quantum gate latency to classical operation latency. The effective condition becomes $\sqrt{p_{\text{success}}} < C_{\text{class}} / (\kappa \cdot (2C_{\text{prep}} + C_V))$. For current projections of $\kappa \sim 10^3$--$10^6$ (reflecting error-correction overhead and slower physical gate rates), this restricts practical advantage to very hard problems with structured state preparation. Claims about absolute performance require a concrete machine model that is beyond our scope.
+
+\bigskip
+
+%% ========================================================================
+\section{Robustness to Noisy Oracles}
+\label{sec:noisy}
+
+In settings where the search is guided by a learned value function (Process Reward Model, or PRM) rather than a perfect verifier, the pruning oracle is noisy. This section analyzes the impact on quantum backtracking.
+
+\subsection{Noise model and coherent oracle construction}
+
+\begin{definition}[Noisy PRM oracle]
+\label{def:noisy_prm}
+The PRM is modeled as a unitary $\tilde{O}_P$ acting on three registers---input $\ket{\sigma}$, output $\ket{o}$, and a fresh ancilla $\ket{r}$ initialized to $\ket{0}$:
+\[
+\tilde{O}_P: \ket{\sigma}\ket{o}\ket{0}_r \mapsto \ket{\sigma}\ket{o \oplus \tilde{P}(\sigma, r)}\ket{\text{garbage}(\sigma, r)}
+\]
+where $\tilde{P}(\sigma, r)$ is the (possibly incorrect) pruning decision given randomness $r$.
+\end{definition}
+
+The only quantity that matters for our analysis is the \textbf{effective per-call error rate}:
+\[
+\eta(\sigma) := \Pr_r[\tilde{P}(\sigma, r) \neq P(\sigma)]
+\]
+i.e., the probability (over the ancilla randomness) that a single call to $\tilde{O}_P$ gives the wrong answer at input $\sigma$. This effective rate absorbs all sources of error---whether arising from stochastic sampling noise, systematic model bias, or their interaction. We decompose this into two directional error rates:
+\begin{itemize}
+    \item \textbf{False negatives} $\eta_-(\sigma) := \Pr_r[\tilde{P}(\sigma, r) = \text{prune} \mid P(\sigma) = \text{keep}]$: incorrectly pruning a good subtree---the dangerous case, since it can sever the solution path.
+    \item \textbf{False positives} $\eta_+(\sigma) := \Pr_r[\tilde{P}(\sigma, r) = \text{keep} \mid P(\sigma) = \text{prune}]$: failing to prune a bad subtree---which only enlarges the search tree.
+\end{itemize}
+Assumption A4 is stated in terms of $\eta_-$: the false-negative rate must be bounded below $1/2$ by a constant gap along at least one solution path.
+In Step~3 below, $\eta_{\text{sys},+}^{(i)}$ denotes the systematic component of the depth-$i$ false-positive rate that remains after stochastic error reduction; $\eta_{\text{eff},+}^{(i)} = \eta_{\text{sys},+}^{(i)} + 1/(12d)$ adds the residual stochastic term from finite-repetition majority vote.
+
+\begin{definition}[Coherent error-reduced oracle]
+\label{def:error_reduced}
+Given access to $\tilde{O}_P$, we construct a ``cleaned'' oracle $\hat{O}_P^{(m)}$ as follows:
+\begin{enumerate}
+    \item Allocate $m$ independent ancilla registers $\ket{0}_{r_1} \cdots \ket{0}_{r_m}$.
+    \item Apply $\tilde{O}_P$ coherently $m$ times, each to a distinct ancilla register, producing $m$ output qubits $\ket{o_1} \cdots \ket{o_m}$.
+    \item Apply a reversible majority-vote circuit: $\ket{o_1, \ldots, o_m}\ket{0} \mapsto \ket{o_1, \ldots, o_m}\ket{\text{MAJ}(o_1, \ldots, o_m)}$.
+    \item Use the majority output qubit for phase kickback (or as the pruning decision).
+    \item Uncompute steps 3, 2, 1 in reverse order.
+\end{enumerate}
+This is a valid coherent construction---no measurement occurs. Each call to $\hat{O}_P^{(m)}$ uses $m$ calls to $\tilde{O}_P$ and $O(m)$ ancilla qubits (which are returned clean after uncomputation).
+\end{definition}
+
+\subsection{Robust quantum backtracking}
+
+\begin{theorem}[Noisy quantum backtracking]
+\label{thm:noisy}
+Let $\mathcal{T}$ be a reasoning tree of depth $d$ with branching factor $b$, and let $\tilde{O}_P$ be a noisy PRM oracle satisfying assumptions A3 and A4 (with gap $\epsilon > 0$). Let $T_{\text{pruned}}$ be the size of the tree under perfect pruning. Then there exists a quantum algorithm that finds a valid leaf with probability $\geq 2/3$ using:
+\[
+Q = O\!\left(\sqrt{T_{\text{eff}}} \cdot d^{3/2} \cdot \frac{1}{\epsilon^2} \cdot \log(d)\right)
+\]
+calls to $\tilde{O}_P$, where:
+\[
+T_{\text{eff}} \leq T_{\text{pruned}} \cdot \prod_{i=1}^{d}\big(1 + \eta_{\text{eff},+}^{(i)} \cdot (b - b_{\text{eff}}^{(i)})\big)
+\]
+Here $\eta_{\text{eff},+}^{(i)} := \eta_{\text{sys},+}^{(i)} + 1/(12d)$ is an effective depth-$i$ false-positive rate after error reduction, and $b_{\text{eff}}^{(i)}$ is the effective branching factor at depth $i$ under perfect pruning, averaged over all nodes at depth $i$ in the perfectly-pruned subtree.
+\end{theorem}
+
+\begin{proof}
+\textbf{Step 1 (Coherent error reduction).} We construct the error-reduced oracle $\hat{O}_P^{(m)}$ from Definition~\ref{def:error_reduced} with $m = O((1/\epsilon^2) \cdot \log(d))$ repetitions. By A4, at each node $\sigma$ on the guaranteed solution path, one call to $\tilde{O}_P$ has false-negative probability at most $1/2-\epsilon$. By a Chernoff bound on the $m$ independent outcomes (independence follows from the fresh-ancilla model of A3), the majority vote yields the wrong answer with probability at most:
+\[
+\Pr[\text{error}] \leq \exp(-2m\epsilon^2) \leq \frac{1}{12d}
+\]
+for the chosen $m$.
+
+\textbf{Step 2 (Path survival).} By Step~1, the error-reduced oracle $\hat{O}_P^{(m)}$ has false-negative probability $\leq 1/(12d)$ at each of the $d$ nodes along the A4-guaranteed solution path. A union bound gives total pruning failure probability at most $d \cdot 1/(12d) = 1/12$, so the solution path survives with probability $\geq 11/12$.
+
+\textbf{Step 3 (Effect of false positives on tree size).} Systematic false positives at nodes \textit{not} on the solution path enlarge the effective tree. At depth $i$, each of the $b - b_{\text{eff}}^{(i)}$ pruned branches survives with probability at most $\eta_{\text{eff},+}^{(i)} := \eta_{\text{sys},+}^{(i)} + 1/(12d)$. The effective tree size is bounded by the expression for $T_{\text{eff}}$ above. This multiplicative depth-wise form is an upper-bound approximation that treats per-depth inflation factors independently; with strongly correlated systematic biases across levels, the bound can be loose.
+
+\textbf{Step 4 (Quantum backtracking on the effective tree).} Conditioned on the solution path surviving (probability $\geq 11/12$), apply Montanaro's quantum backtracking algorithm~\cite{ref7} with $\hat{O}_P^{(m)}$ as the oracle. The query complexity is $O(\sqrt{T_{\text{eff}}} \cdot d^{3/2})$ applications of $\hat{O}_P^{(m)}$, each costing $m$ calls to $\tilde{O}_P$.
+
+\textbf{Step 5 (Residual error in backtracking).} The error-reduced oracle $\hat{O}_P^{(m)}$ has residual per-node error $\leq 1/(12d)$. Montanaro's backtracking algorithm~\cite{ref7} assumes a perfect oracle; applying it with a bounded-error oracle requires invoking the HMW error-reduction framework~\cite{ref8}. With per-node error $\epsilon' = 1/(12d)$, each logical oracle call needs $O(\log(1/\epsilon')) = O(\log d)$ repetitions. In this setting, that HMW overhead is realized by increasing the repetition count inside the same coherent majority-vote construction used for $\hat{O}_P^{(m)}$ (i.e., replacing $m$ by $m' = \Theta(m)$), not by adding a separate outer amplification loop. Thus each logical oracle call still costs $\Theta((1/\epsilon^2)\log d)$ raw calls up to constant factors, and the backtracking algorithm succeeds with probability $\geq 2/3$ on the effective tree, conditioned on the solution path surviving.
+
+\textbf{Step 6 (Total cost and success probability).} The total number of raw oracle calls is $O(\sqrt{T_{\text{eff}}} \cdot d^{3/2} \cdot m)$. Substituting $m = O((1/\epsilon^2) \log d)$ gives the claimed bound. A single run succeeds with probability at least $(11/12)\cdot(2/3)=11/18$ (path survival times backtracking success). Repeating a constant number of times and returning any found solution boosts this to at least $2/3$.
+\end{proof}
+
+\textbf{Interpretation.} The theorem's non-trivial content is the conversion: given raw PRM quality (the gap $\epsilon$ from A4) and error model (fresh-randomness from A3), it computes the overhead for the quadratic speedup to survive. The overhead is polynomial in $1/\epsilon$ and logarithmic in $d$. The quadratic speedup $\sqrt{T_{\text{eff}}}$ versus classical $T_{\text{eff}}$ is preserved. Systematic false negatives remain the key failure mode---but the theorem quantifies exactly how good the PRM must be (A4's gap $\epsilon$) rather than assuming the conclusion.
+
+\bigskip
+
+%% ========================================================================
+\section{Case Study: Proof Search in Lean 4}
+\label{sec:lean}
+
+\subsection{Why Lean?}
+
+Having established the theoretical framework---Theorems~\ref{thm:hbqps}--\ref{thm:lower} for the perfect-verifier case and Theorem~\ref{thm:noisy} for noisy oracles---we now instantiate the framework concretely. Because the Lean kernel is a deterministic, exact verifier, this case study uses Theorems~\ref{thm:hbqps} and~\ref{thm:lower} directly; the noisy analysis of Theorem~\ref{thm:noisy} would apply to PRM-guided search variants.
+
+The Lean~4 proof assistant provides an ideal instantiation of QPSP:
+\begin{itemize}
+    \item \textbf{Deterministic, perfect verifier.} The Lean kernel type-checks proofs without error; $V$ is a total, deterministic function.
+    \item \textbf{Rich learned policies.} Models such as ReProver~\cite{ref3}, DeepSeek-Prover-V2~\cite{ref2}, and LeanAgent~\cite{ref13} provide strong $\pi_\theta$ with meaningful $p_{\text{success}}$.
+    \item \textbf{Empirically efficient verification.} For fully elaborated proof terms (the output of tactic execution), the Lean kernel performs type checking that is efficient in practice. We note that worst-case type-checking complexity in full dependent type theory can be superpolynomial due to normalization of large terms; our gate estimates below apply to the typical case for competition-scale proofs, not to pathological inputs.
+    \item \textbf{No noise.} The verifier is exact, so Theorem~\ref{thm:hbqps} applies directly (no need for the noisy analysis of Theorem~\ref{thm:noisy}).
+\end{itemize}
+
+\subsection{Gate complexity of the Lean kernel oracle}
+
+Table~\ref{tab:gate_costs} summarizes the core operations of dependent type checking and their estimated reversible gate costs for the typical case (fully elaborated proof terms at competition scale; see caveat above regarding worst-case behavior).
+
+\begin{table}[H]
+\centering
+\caption{Reversible gate costs for dependent type checking.}
+\label{tab:gate_costs}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Operation & Classical cost & Reversible gate count & Ancilla qubits \\
+\midrule
+Term comparison & $O(n)$ & $O(n)$ Toffoli & $O(n)$ \\
+Substitution & $O(n \cdot m)$ & $O(n \cdot m)$ Toffoli & $O(n \cdot m)$ \\
+Beta reduction & $O(n^2)$ worst case & $O(n^2)$ Toffoli & $O(n)$ via pebbling \\
+Unification & $O(n \cdot \alpha(n))$ & $O(n \cdot \alpha(n))$ Toffoli & $O(n)$ \\
+Full type check ($d$ tactics, term size $n$) & $O(d \cdot n^2)$ typical & $O(d \cdot n^2)$ Toffoli typical & $O(d \cdot n)$ via pebbling \\
+\bottomrule
+\end{tabular}
+\setlength{\tabcolsep}{6pt}
+\end{table}
+
+Here $n$ is the maximum term size and $\alpha(\cdot)$ is the inverse Ackermann function. Each Toffoli gate decomposes into $O(1)$ T-gates in standard fault-tolerant architectures. The ``full type check'' row reflects typical-case behavior for competition-scale proofs; worst-case complexity in CIC can be higher due to large normal forms. The gate counts include the full uncomputation (garbage collection) pass required for reversible execution: dependent type checking generates substantial intermediate state during unification, substitution, and beta reduction, and all of this must be uncomputed to maintain phase coherence. Using Bennett's pebbling strategy~\cite{ref9}, the uncomputation at most doubles the forward-pass gate count at the expense of the listed ancilla qubits, so the asymptotic order is unchanged. These estimates omit the cost of \emph{loading} proof terms into quantum registers: the Lean kernel operates on term-level data structures that must be encoded in qubit registers, and for large fully-elaborated proof terms this loading cost could be non-negligible. These estimates should therefore be understood as order-of-magnitude illustrations, not proven tight bounds; a rigorous resource estimate would require compiling a specific type-checker implementation into a reversible circuit, which is beyond the scope of this paper.
+
+\textbf{Estimation methodology.} The table uses a conservative three-step proxy: (i)~decompose kernel work into term comparison, substitution, beta reduction, and unification; (ii)~map each to reversible Toffoli-dominant arithmetic with the same asymptotic scaling up to constant factors; (iii)~include full uncomputation via Bennett pebbling and convert Toffoli to T-count by a constant-factor band. The result is an order-of-magnitude estimate, not a tight compiler-level bound.
+
+\textbf{Estimate (illustrative).} For a competition-scale proof with $d \sim 20$ tactics and term size $n \sim 100$:
+\[
+C_V \approx d \cdot n^2 \approx 2 \times 10^5 \text{ Toffoli gates} \approx 10^5 \text{--} 10^6 \text{ T-gates}
+\]
+with $O(d \cdot n) \approx 2 \times 10^3$ ancilla qubits (using Bennett's time-space pebbling tradeoff~\cite{ref9}).
+
+\textbf{Comparison (qualitative).} A 7B-parameter transformer forward pass uses on the order of $10^{10}$ multiply-accumulate operations, each requiring non-trivial reversible-arithmetic decomposition (high-precision non-Clifford synthesis for softmax, layer normalization, and GeLU). We emphasize that classical operations and logical T-gates are not directly comparable units; any absolute wall-clock comparison depends on architecture-dependent error-correction overhead. Our claim here is therefore structural, not numerical: symbolic verification appears substantially easier to compile into a coherent oracle than full neural inference. A rigorous apples-to-apples estimate would require compiling both oracle types under a single resource-estimation framework (e.g.,~\cite{ref18}), which we leave to future work.
+
+\subsection{End-to-end analysis}
+\label{sec:lean_e2e}
+
+Applying Observation~\ref{obs:scaling} with concrete numbers. Consider a proof search with:
+\begin{itemize}
+    \item Branching factor $b = 32$ (top-32 tactics per step)
+    \item Depth $d = 15$ (15-step proof)
+    \item $p_{\text{success}} = 0.01$ (1\% chance of finding a proof per sample---typical for hard problems~\cite{ref3})
+    \item $C_V \approx 10^6$ T-gates
+    \item $C_{\text{prep}} \approx b^d \cdot b \approx 32^{16}$ gates (tree-structured preparation)
+\end{itemize}
+
+The state preparation cost $C_{\text{prep}}$ dominates overwhelmingly in this regime. This illustrates the generation-verification separation: the quantum advantage in \textit{verifier queries} ($10\times$, from $\sim 100$ to $\sim 10$ calls) is real, but the total \textit{gate complexity} is dominated by state preparation.
+
+\textbf{The Markov-truncated regime.} If the policy has limited context dependence ($k = 2$), then $C_{\text{prep}} = O(d \cdot b^3) \approx 15 \cdot 32^3 \approx 5 \times 10^5$ gates per iteration. In this regime, $C_{\text{prep}} \approx C_V$, and the quantum gate complexity is:
+\[
+G_{\text{HBQPS}} \approx \frac{2 \cdot 5\times10^5 + 10^6}{\sqrt{0.01}} \approx 2\times10^7 \text{ T-gates total}
+\]
+versus a classical cost of $\sim 100$ full LLM forward passes plus kernel calls. Whether the quantum approach wins end-to-end depends on the quantum-to-classical clock ratio $\kappa$, which is a hardware engineering question beyond the scope of this paper.
+
+\textbf{Sensitivity analysis with measured parameters (Section~\ref{sec:empirical}).} The empirical measurements in Section~\ref{sec:empirical} yield $b_{\text{eff}} = 2.1$ for DeepSeek-Prover-V1.5-RL (vs.\ 13.7 for ReProver), with depth-dependent effective context order. This dramatically changes the picture: the relevant branching factor is an order of magnitude smaller than the beam width $b = 32$ assumed above.
+
+To separate evidence from assumptions, we split inputs and scenarios:
+
+\begin{table}[H]
+\centering
+\caption{Measured/calibrated inputs. $^\dagger$Closed-loop $p_{\text{success}}$ measured via LeanDojo proving experiments (Section~\ref{sec:closed_loop}) on a prescreened provable subset (31 short, 8 medium, 2 long theorems; 32 attempts per theorem per $k$-level). These are conditional on provability and should not be read as population-level pass rates on LeanDojo val. Their primary value is the $p_{\text{success}}(k)/p_{\text{success}}(\text{full})$ ratio, which quantifies the truncation penalty.}
+\label{tab:measured}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c l@{}}
+\toprule
+Quantity & ReProver & DeepSeek (short) & DeepSeek (medium) & DeepSeek (long) & Source \\
+\midrule
+$b_{\text{eff}}$ & 13.7 & 2.1 & 2.1 & 2.1 & Measured (Section~\ref{sec:empirical}) \\
+$k^*$ & 0 & 3 & $\approx 5$ & $> 5$ & Measured (Section~\ref{sec:empirical}) \\
+$p_{\text{success}}$ & 51.2\% & --- & --- & --- & Published~\cite{ref3} \\
+$p_{\text{success}}$ (full) & --- & 52.8\%$^\dagger$ & 39.5\%$^\dagger$ & 9.4\%$^\dagger$ & Closed-loop (Sec.~\ref{sec:closed_loop}) \\
+$p_{\text{success}}$ ($k{=}5$) & --- & 53.2\%$^\dagger$ & 40.2\%$^\dagger$ & 9.4\%$^\dagger$ & Closed-loop (Sec.~\ref{sec:closed_loop}) \\
+\bottomrule
+\end{tabular}
+\setlength{\tabcolsep}{6pt}
+\end{table}
+
+Using these calibrated $b_{\text{eff}}, k^*$ values, Table~\ref{tab:scenarios} explores illustrative end-to-end scenarios under explicit $p_{\text{success}}$ assumptions for DeepSeek ($C_V \approx 10^6$ T-gates throughout):
+
+\begin{table}[H]
+\centering
+\caption{Illustrative end-to-end scenarios. ``Classical trials'' = $1/p_{\text{success}}$, each involving a full LLM forward pass plus verification; ``Quantum trials'' $\approx 1/\sqrt{p_{\text{success}}}$ (using the approximation $1/\sqrt{p}$ rather than the exact BHMT count $\lceil\pi/(4\arcsin\sqrt{p})\rceil - 1$, which is tighter, e.g.\ 7 vs.\ 10 at $p=0.01$). Each quantum trial is one iteration of the amplitude amplification operator ($A_\pi$, $O_V$, $A_\pi^{-1}$, phase flip) with no neural-network inference. ``Gate cost/iter'' = $2C_{\text{prep}} + C_V$. The quantum advantage in trial count is quadratic; whether it yields wall-clock advantage depends on $\kappa$.}
+\label{tab:scenarios}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+Scenario & $p_{\text{success}}$ & $k^*$ & $b_{\text{eff}}$ & $C_{\text{prep}}$ & $1/p_{\text{success}}$ & $1/\sqrt{p_{\text{success}}}$ & Gate cost/iter \\
+\midrule
+ReProver ($d=4$) & 51.2\%~\cite{ref3} & 0 & 13.7 & 55 & 2 & 1 & $10^6$ \\
+DeepSeek ($d=4$) & 10\% (assumed) & 3 & 2.1 & 78 & 10 & 3 & $10^6$ \\
+DeepSeek ($d=8$) & 1\% (assumed) & 5 & 2.1 & 686 & 100 & 10 & $10^6$ \\
+DeepSeek ($d=15$) & 0.01\% (assumed) & 8 (extrap.) & 2.1 & 12,844 & 10,000 & 100 & $10^6$ \\
+\bottomrule
+\end{tabular}
+\setlength{\tabcolsep}{6pt}
+\end{table}
+
+Under these assumptions, medium-depth proofs ($d = 5$--$8$) appear to be the most favorable regime: $p_{\text{success}}$ is small enough to benefit from quadratic speedup, while $C_{\text{prep}}$ remains dominated by $C_V$. For short proofs, $p_{\text{success}}$ is too large for meaningful speedup. For long proofs, $C_{\text{prep}}$ grows with $k^*$ and begins to compete with $C_V$, though $b_{\text{eff}} = 2.1$ (rather than 32) keeps the growth manageable: even at the extrapolated $k^* = 8$, $C_{\text{prep}} \approx 13{,}000$ vs.\ $C_V \approx 10^6$. The closed-loop experiments in Section~\ref{sec:closed_loop} provide direct validation on the prescreened provable cohort: $p_{\text{success}}(k{=}5) \approx p_{\text{success}}(\text{full})$ in each observed depth bin (with $n=2$ in the long bin), confirming that $C_{\text{prep}}$ dominates neither the gate budget nor the $p_{\text{success}}$ budget at $b_{\text{eff}} = 2.1$. Population-level $p_{\text{success}}$ on LeanDojo val and higher-$k$ Markov order data for long proofs remain open measurements.
+
+\bigskip
+
+%% ========================================================================
+\section{Empirical Markov Order Measurements}
+\label{sec:empirical}
+
+The state preparation cost $C_{\text{prep}} = O(d \cdot b_{\text{eff}}^{k+1})$ depends critically on two empirical quantities: the effective branching factor $b_{\text{eff}}$ and the effective Markov order $k$. This section reports the first measurements of these quantities for two neural theorem provers with contrasting architectures.
+
+\subsection{Experimental setup}
+
+We measure effective context order on the LeanDojo Benchmark~4~\cite{ref3} random validation split: 995 theorems, 4,260 tactic steps.\footnote{miniCTX~\cite{ref20} studied a related but distinct question: whether \emph{file-level} context (definitions, lemmas, preceding code) improves proof success. Our measurements concern \emph{proof-history} context (prior tactic steps within a single proof), which is the axis relevant to quantum state preparation cost.} Measurements are computed along recorded benchmark tactic traces (gold trajectories), not closed-loop search rollouts. For each step, we generate $B$ beam candidates under the full context ($\pi_{\text{full}}$) and score all candidates under each truncated context ($\pi_k$ for $k \in \{0, 1, 2, 3, 5\}$), then compute $\text{KL}(\hat{\pi}_{\text{full}} \| \hat{\pi}_k)$ over the full-context candidate set. This is a one-sided support choice: candidates are generated under $\pi_{\text{full}}$ only, so the KL could in principle overestimate divergence if truncated contexts would generate different high-probability candidates not in the full-context beam. We address this with a union-support sensitivity analysis on the highest-divergence long proofs (Section~\ref{sec:union_support}), which finds that the one-sided support \textit{underestimates} divergence in that stress-test subset. All analysis choices (depth bins, KL thresholds, bootstrap parameters) were pre-registered before data collection.
+
+\textbf{Two experimental arms:}
+
+\begin{table}[H]
+\centering
+\caption{Experimental arms.}
+\label{tab:arms}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+ & ReProver (Case A) & DeepSeek-Prover-V1.5-RL (Case B) \\
+\midrule
+Architecture & ByT5 encoder-decoder & 7B decoder-only \\
+Conditioning & Goal state only & Full proof prefix \\
+Beam width $B$ & 64 & 32 \\
+Effective Markov order & 0 (by construction) & Measured \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{ReProver: state-Markov baseline}
+
+ReProver~\cite{ref3} encodes only the current goal state, making it state-Markov by construction ($k = 0$). Its tactic distribution has mean entropy $H = 2.62$ nats (95\% CI: [2.58, 2.65]), giving $b_{\text{eff}} = e^H = 13.7$. The distribution is moderately concentrated: top-1 accuracy is 11.6\%, in-beam (gold in 64 candidates) is 32.1\%, and entropy is stable across proof depths (2.58 short, 2.70 medium, 2.73 long). The published pass rate on LeanDojo val is 51.2\%~\cite{ref3}.
+
+State preparation cost: $C_{\text{prep}} = O(d \cdot b_{\text{eff}}) \approx 14d$ gates per proof.
+
+\subsection{DeepSeek-Prover-V1.5-RL: history-conditioned}
+\label{sec:deepseek}
+
+DeepSeek-Prover-V1.5-RL~\cite{ref19} is a 7B decoder-only model that receives the full proof prefix in its context window. Its tactic distribution has mean entropy $H = 0.75$ nats, giving $b_{\text{eff}} = 2.1$---an order of magnitude more concentrated than ReProver. We measure the effective context order by varying history length $k$ and computing $\text{KL}(\hat{\pi}_{\text{full}} \| \hat{\pi}_k)$.
+
+\textbf{Overall KL divergence by context length:}
+
+\begin{table}[H]
+\centering
+\caption{Overall KL divergence (DeepSeek).}
+\label{tab:kl_overall}
+\begin{tabular}{@{}c c c c@{}}
+\toprule
+$k$ & Mean KL (nats) & 95\% CI & Top-1 agreement \\
+\midrule
+0 & 1.23 & [1.13, 1.33] & 65.2\% \\
+1 & 0.54 & [0.47, 0.61] & 74.5\% \\
+2 & 0.34 & [0.29, 0.39] & 79.6\% \\
+3 & 0.22 & [0.18, 0.26] & 83.6\% \\
+5 & 0.12 & [0.09, 0.15] & 88.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The KL divergence decreases monotonically with $k$ but remains above zero at $k = 5$ overall, indicating that the model uses more than 5 steps of history in aggregate.
+
+\textbf{Depth-stratified KL divergence (core result).} The effective context order is depth-dependent:
+
+\begin{table}[H]
+\centering
+\caption{Depth-stratified KL divergence (DeepSeek).}
+\label{tab:kl_depth}
+\small
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Depth bin & $k$ & Mean KL & 95\% CI & $n$ problems \\
+\midrule
+Short ($d \leq 4$) & 0 & 0.91 & [0.78, 1.04] & 650 \\
+ & 1 & 0.16 & [0.12, 0.20] & \\
+ & 2 & 0.03 & [0.01, 0.04] & \\
+ & 3 & \textbf{0.00} & [0.00, 0.00] & \\
+\midrule
+Medium ($d = 5$--$8$) & 0 & 2.75 & [2.45, 3.06] & 141 \\
+ & 1 & 1.43 & [1.20, 1.68] & \\
+ & 2 & 0.85 & [0.66, 1.07] & \\
+ & 3 & 0.47 & [0.30, 0.69] & \\
+ & 5 & \textbf{0.04} & [0.02, 0.06] & \\
+\midrule
+Long ($d \geq 9$) & 0 & 3.85 & [3.55, 4.17] & 125 \\
+ & 1 & 2.72 & [2.43, 3.02] & \\
+ & 2 & 2.14 & [1.89, 2.41] & \\
+ & 3 & 1.64 & [1.40, 1.89] & \\
+ & 5 & \textbf{1.05} & [0.84, 1.28] & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Short proofs reach state-Markov at $k = 3$ (KL = 0.00); medium proofs approach it at $k = 5$ (KL = 0.04 nats); long proofs retain substantial context dependence at $k = 5$ (KL = 1.05 nats, CI excludes zero). All three pre-registered outcomes co-occur by depth bin, confirming the hypothesis that $k^*$ grows with proof complexity. A caveat on short proofs: for a proof of depth $d \leq 4$, the truncated context $\pi_k$ with $k = 3$ includes all or nearly all prior tactics (since step index $i \leq d \leq 4$ means $i \leq k$ for most steps), so the KL = 0.00 result is partly structural rather than purely empirical. The informative signal for short proofs is the $k = 2$ result (KL = 0.03), which shows near-negligible divergence even when truncation genuinely removes context.
+
+\textbf{Anti-cooperation effect.} Partial history can be \textit{worse} than no history: at $k = 1$, 23.7\% (95\% CI: [21.0\%, 26.6\%]) of eligible steps have $\text{KL}(\hat{\pi}_{\text{full}} \| \hat{\pi}_1) > \text{KL}(\hat{\pi}_{\text{full}} \| \hat{\pi}_0)$. This anti-cooperation rate is highest in long proofs (30.3\%, CI: [27.3\%, 33.3\%]) and decreases with $k$ (15.5\% at $k = 5$), consistent with a truncated-context interference effect: a few recent tactics without the full prefix can mislead the model more than the goal state alone.
+
+\textbf{Robustness.} KL values are stable across epsilon-floor choices ($10^{-10}$ to $10^{-30}$): qualitative conclusions (which $k$ levels achieve near-zero KL, and which do not) are invariant to floor choice. Residual mass beyond $B = 32$ beams is not identifiable for decoder-only sequence scoring (unnormalized log-probabilities for multi-token sequences are inherently tiny, making $1 - \sum \exp(\text{scores})$ uninformative). All divergence metrics are therefore computed on renormalized distributions over the beam candidate set.
+
+\textbf{Union-support sensitivity.}
+\label{sec:union_support}
+To test whether the one-sided candidate support inflates KL, we ran the pre-registered union-support sensitivity (Method~1) on the 50 long-proof theorems ($d \geq 9$) with the highest original KL(5)---the subset where support bias has the most bite. For each step, we independently generated $B = 32$ candidates under each truncated $k \in \{0, 1, 2, 3, 5\}$, took the union with the full-context candidates, and rescored the union under all context levels. The union added substantial novel candidates: 68\% of the union set came from truncated contexts (mean 12.2 new candidates per step across all truncated $k$ levels). The result is unambiguous: union-support KL $\geq$ original KL at every $k$ level, with all bootstrap CIs on the difference excluding zero:
+
+\begin{table}[H]
+\centering
+\caption{Union-support sensitivity (50 highest-divergence long proofs).}
+\label{tab:union}
+\begin{tabular}{@{}c c c c c@{}}
+\toprule
+$k$ & Original KL & Union KL & $\Delta$ & 95\% CI \\
+\midrule
+0 & 4.11 & 15.34 & $+11.23$ & [$+9.71$, $+12.24$] \\
+5 & 1.87 & 3.11 & $+1.24$ & [$+0.79$, $+1.36$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The effect holds even when restricted to steps with $\geq 3$ full-context candidates ($\Delta = {+}1.01$ for KL(5), CI: [$+0.77$, $+1.28$]), ruling out a singleton-support artifact. Of 932 steps, 7.0\% showed ``hidden divergence''---original KL $\approx 0$ but union KL $> 0.1$---almost exclusively at steps where only one full-context candidate existed and masked the underlying distributional difference. The one-sided support choice in the main experiment is therefore \textit{conservative}: if anything, it underestimates the true context dependence. This stress test covers the highest-divergence long proofs; it does not directly generalize to short or medium proofs, where the original KL values are already near or at zero.
+
+\subsection{Operational truncation-impact proxy (gold-path replay)}
+
+KL divergence is a distributional measure; to connect it to an operational effect, we compute a trajectory-replay proxy on the same 995 theorems. For each theorem and context level $k$, define:
+\[
+\log p_{\text{replay},k} = \sum_i \log p_k(\tau_i^{\text{gold}} \mid \text{prompt}_{k,i})
+\]
+where $\tau_i^{\text{gold}}$ is the recorded tactic at step $i$. We then compare truncation to full context via:
+\[
+\Delta \log p_k = \log p_{\text{replay},k} - \log p_{\text{replay},\text{full}}.
+\]
+If $\Delta \log p_k < 0$, truncation lowers the probability of reproducing the recorded trajectory. Across all 995 theorems, this happens for 61.5\% of theorems at $k=0$, 40.7\% at $k=1$, 27.1\% at $k=2$, 20.2\% at $k=3$, and 12.1\% at $k=5$. The depth effect is strong: in long proofs ($d \geq 9$), the median replay inflation relative to full context is $10^{12.13}$ at $k=3$ and $10^{5.61}$ at $k=5$ (in expected-trials units for replaying the same gold path), while short proofs are largely unaffected once $k \geq 3$. This is not a direct measurement of closed-loop $p_{\text{success}}$, but it provides an operational bridge between KL divergence and proof-path recoverability.
+
+\subsection{Closed-loop success rate under truncation}
+\label{sec:closed_loop}
+
+KL divergence and gold-path replay are distributional proxies for the quantity that ultimately matters: the probability $p_{\text{success}}(k)$ that the model finds \textit{any} valid proof (not necessarily the gold proof) under context truncation level $k$. We measure this directly by running DeepSeek-Prover-V1.5-RL in a closed loop with the Lean~4 kernel via LeanDojo.
+
+\textbf{Setup.} We prescreened 453 LeanDojo val theorems (restricted to minimum depth~3 to ensure meaningful context dependence) by running 8 attempts under full context, retaining the 44 theorems proved at least once. For each retained theorem and each $k \in \{0, 1, 2, 3, 5, \text{full}\}$, we ran 32 independent attempts: at each proof step, the model generates 8 tactic candidates under the given context level, and the first candidate accepted by the Lean kernel is applied. Success means reaching \texttt{ProofFinished} within 12 steps. All 6 context levels use identical search parameters (temperature 0.6, $\text{top}_p = 0.95$). 41 of 44 theorems completed all 6 $k$-levels (3 were lost to Dojo timeouts at specific $k$-levels); we report the complete-across-$k$ cohort for paired comparisons.
+
+\textbf{Results (41 complete-across-$k$ theorems, paired bootstrap CIs):}
+
+\begin{table}[H]
+\centering
+\caption{Closed-loop success rate by context level.}
+\label{tab:closed_loop}
+\footnotesize
+\begin{tabular}{@{}c c c c c c@{}}
+\toprule
+$k$ & Mean $p_{\text{success}}$ & 95\% CI & Paired $\Delta$ vs full & $\Delta$ 95\% CI & Better/Worse/Same \\
+\midrule
+full & 48.1\% & [37.1\%, 59.0\%] & --- & --- & --- \\
+5 & 48.6\% & [37.4\%, 59.4\%] & $+0.5$\% & [$-2.4$\%, $+3.3$\%] & 17 / 11 / 13 \\
+3 & 43.8\% & [33.2\%, 54.6\%] & $-4.3$\% & [$-8.9$\%, $-0.5$\%] & 13 / 18 / 10 \\
+2 & 42.2\% & [30.7\%, 53.9\%] & $-5.9$\% & [$-12.2$\%, $-0.8$\%] & 12 / 18 / 11 \\
+1 & 32.9\% & [22.4\%, 44.3\%] & $-15.2$\% & [$-24.6$\%, $-6.6$\%] & 7 / 26 / 8 \\
+0 & 5.2\% & [1.1\%, 11.2\%] & $-42.9$\% & [$-53.3$\%, $-32.4$\%] & 0 / 37 / 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the prescreened provable cohort, $k = 5$ shows no statistically significant decrease in closed-loop success (paired $\Delta = +0.5\%$, 95\% CI $[-2.4\%, +3.3\%]$); this is consistent with full preservation but does not constitute a formal non-inferiority claim. Truncation to $k = 3$ causes a small but statistically significant drop ($-4.3\%$, CI excludes zero). Truncation to $k = 0$ is catastrophic: success rate drops from 48\% to 5\%, consistent with the large KL divergence measured in Section~\ref{sec:deepseek}.
+
+\textbf{Depth-stratified results:}
+
+\begin{table}[H]
+\centering
+\caption{Closed-loop success rate by depth bin.}
+\label{tab:closed_loop_depth}
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+Depth bin & $n$ & $p_{\text{full}}$ & $p_{k=5}$ & $p_{k=3}$ & $p_{k=2}$ & $p_{k=0}$ \\
+\midrule
+Short (3--4) & 31 & 52.8\% & 53.2\% & 50.8\% & 48.2\% & 6.9\% \\
+Medium (5--8) & 8 & 39.5\% & 40.2\% & 26.6\% & 28.5\% & 0.0\% \\
+Long (9+) & 2 & 9.4\% & 9.4\% & 4.7\% & 4.7\% & 0.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Short proofs tolerate aggressive truncation ($k \geq 3$ preserves most success), consistent with the near-zero KL measured in Section~\ref{sec:deepseek} at $k = 3$. Medium proofs show a $\sim$13 percentage-point drop from full to $k = 3$ (from 39.5\% to 26.6\%), while $k = 5$ matches full-context success within sampling uncertainty (40.2\% vs.\ 39.5\%). Long proofs have too few examples ($n = 2$) for reliable conclusions but show the same pattern: $k = 5$ matches full-context performance.
+
+\textbf{Break-even analysis.} The truncation tradeoff---whether Markov-truncated quantum search has lower total gate cost than full-context quantum search---requires:
+\[
+\sqrt{\frac{p_{\text{success}}(k)}{p_{\text{success}}(\text{full})}} > \frac{2C_{\text{prep}}(k) + C_V}{2C_{\text{prep}}(\text{full}) + C_V}
+\]
+With $b_{\text{eff}} = 2.1$ and $C_V \approx 10^6$, the right-hand side is $\approx 1.0$ for all $k$ because $C_{\text{prep}}$ is negligible relative to $C_V$ at every truncation level: $C_{\text{prep}}(k{=}2) \approx 37$, $C_{\text{prep}}(k{=}3) \approx 78$, $C_{\text{prep}}(k{=}5) \approx 343$ for $d = 4$, all five orders of magnitude below $C_V \approx 10^6$. The break-even condition therefore reduces to: \textit{does truncation preserve $p_{\text{success}}$?} At $k = 5$, the observed retention $\sqrt{p_5/p_{\text{full}}} \approx 1.00$ exceeds the required threshold of $\approx 1.00$ (Figure~\ref{fig:breakeven}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{experiments/exp2_markov_order/deepseek/results/closed_loop_break_even_aggregate.pdf}
+\caption{Break-even analysis for Markov-truncated quantum proof search. Truncation is gate-cost beneficial when the observed curve exceeds the break-even threshold. At $b_{\text{eff}} = 2.1$, the threshold collapses to $\approx 1.0$ because $C_{\text{prep}} \ll C_V$; all $k \geq 2$ are near or above break-even. $n = 41$ theorems, 5,000 bootstrap resamples.}
+\label{fig:breakeven}
+\end{figure}
+
+\begin{theorem}[Paired bootstrap truncation certification]
+\label{thm:certification}
+For each theorem $j$ (depth $d_j$) and truncation level $k$, define
+\[
+D_j(k) := \hat p_j(k) - \tau_j(k)^2 \hat p_j(\mathrm{full}), \quad
+\tau_j(k) := \frac{2C_{\text{prep}}(d_j,k)+C_V}{2C_{\text{prep}}(d_j,\mathrm{full})+C_V}.
+\]
+Let $\mu_k := \mathbb{E}[D_j(k)]$ over the target theorem distribution. Suppose $L_k$ is a one-sided $(1-\delta_k)$ paired-bootstrap lower confidence bound for $\mu_k$ (resampling theorem rows, keeping paired $k$/full outcomes together), i.e.\ $\Pr(L_k \le \mu_k) \ge 1-\delta_k$. Then the decision rule
+\[
+\text{Certify }k \text{ if } L_k > 0
+\]
+has type-I error at most $\delta_k$ for testing $H_{0,k}: \mu_k \le 0$. If multiple $k$ are tested with Holm--Bonferroni at family-wise level $\delta$, the probability of any false certification is at most $\delta$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Under $H_{0,k}$, event $L_k > 0$ implies $L_k > \mu_k$, which occurs with probability at most $\delta_k$ by one-sided coverage. Holm--Bonferroni gives the family-wise bound. (The bootstrap coverage guarantee assumes the per-theorem $D_j(k)$ values are approximately exchangeable; with $n = 41$ and potentially heterogeneous theorems, this is a standard but non-trivial assumption.)
+\end{proof}
+
+On our 41-theorem complete-across-$k$ cohort, using $C_{\text{prep}}(d,k)=d\cdot b_{\text{eff}}^{\min(k,d-1)+1}$, $b_{\text{eff}}=2.1$, $C_V=10^6$, and theorem-level paired bootstrap (5,000 resamples), the transformed-margin estimate for $k=5$ is $\bar D_5 = +0.58$ percentage points with 95\% CI $[-2.29,\,+3.35]$ points. Thus no $k$ is certified beneficial at one-sided 95\% confidence (with or without Holm across $k \in \{0,1,2,3,5\}$). This is expected in the $C_{\text{prep}} \ll C_V$ regime, where $\tau_j(k)\approx 1$ and certification reduces to detecting small positive paired shifts in $p_{\text{success}}$. Given the observed per-theorem standard deviation ($\hat\sigma_D \approx 9.3$ percentage points), certification at $k = 5$ would require approximately $n \approx 700$ theorems at the one-sided 95\% level---achievable with a moderate expansion of the experimental pipeline to the full LeanDojo val set.
+
+But the truncated-quantum vs.\ full-quantum comparison understates the practical picture. Even at $k = 2$ or $k = 3$, where $p_{\text{success}}$ drops by $\sim$4--6 percentage points, the quantum algorithm retains its quadratic speedup over classical search---the speedup factor $1/\sqrt{p_{\text{success}}(k)}$ is barely affected by the modest $p_{\text{success}}$ reduction, while $C_{\text{prep}}$ remains negligible. Lower $k$ also yields simpler circuits (fewer controlled rotations, smaller parameter tables), an implementation advantage for near-term fault-tolerant devices. The state preparation cost, which motivated much of the theoretical machinery in Sections~\ref{sec:main} and~\ref{sec:lean}, turns out to be a non-issue for concentrated policies ($b_{\text{eff}} \approx 2$): the total gate cost is dominated by $C_V$ regardless of the choice of $k \geq 2$. The actual bottleneck is purely $C_V$ and the quantum-to-classical clock ratio $\kappa$.
+
+\textbf{Threats to validity.} (1)~The 44-theorem sample is prescreened for provability under full context and is not representative of LeanDojo val as a whole. (2)~The search procedure (greedy beam with 8 candidates per step) differs from the Best-of-$N$ whole-proof sampling assumed in Theorem~\ref{thm:hbqps}; we use it as an accessible proxy for $p_{\text{success}}$. (3)~The depth distribution is skewed toward short proofs (31/41 have $d \leq 4$), limiting medium- and long-proof conclusions. (4)~Prescreening is used to obtain enough successful outcomes to estimate \textit{relative} retention $p_{\text{success}}(k)/p_{\text{success}}(\text{full})$ with finite budget; external validity is supported separately by the full-population distributional analyses in Sections~\ref{sec:deepseek}--\ref{sec:closed_loop} (995-theorem KL/replay proxies).
+
+\subsection{Implications for state preparation cost}
+
+The measured parameters yield concrete $C_{\text{prep}}$ proxy estimates. Here $b_{\text{eff}}=\exp(H)$ summarizes distribution concentration, but exact state-preparation resources depend on the full conditional distributions, target precision, and synthesis strategy.
+
+\begin{table}[H]
+\centering
+\caption{State preparation cost estimates.}
+\label{tab:cprep}
+\begin{tabular}{@{}l l c c c@{}}
+\toprule
+Model & Depth regime & $k^*$ & $b_{\text{eff}}$ & $C_{\text{prep}}$ per layer ($= b_{\text{eff}}^{k^*+1}$) \\
+\midrule
+ReProver & All & 0 & 13.7 & 13.7 \\
+DeepSeek & Short ($d \leq 4$) & 3 & 2.1 & 19.4 \\
+DeepSeek & Medium ($d = 5$--$8$) & $\approx 5$ & 2.1 & 85.8 \\
+DeepSeek & Long ($d \geq 9$) & $> 5$ & 2.1 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textit{Total $C_{\text{prep}} = d \times$ per-layer. At $d = 4$: ReProver $= 55$, DeepSeek $= 78$. At $d = 8$: ReProver $= 110$, DeepSeek $= 686$. Medium $k^* \approx 5$ is approximate: KL(5) $= 0.04$ nats, near but above the $0.01$ threshold.}
+
+The two models sit at opposite corners of the branching-factor / context-order tradeoff: ReProver has high $b_{\text{eff}}$ but zero context dependence ($k^* = 0$); DeepSeek has low $b_{\text{eff}}$ but non-trivial context order ($k^* = 3$--$5{+}$). Despite DeepSeek's order-of-magnitude lower branching factor ($2.1$ vs.\ $13.7$), its higher context order makes $C_{\text{prep}}$ per layer comparable at short depths ($19.4$ vs.\ $13.7$) and substantially higher at medium depths ($85.8$ vs.\ $13.7$). Neither model dominates the other on all components of $C_{\text{prep}}$: a hypothetical architecture combining DeepSeek's concentrated distributions ($b_{\text{eff}} \approx 2$) with ReProver's state-Markov conditioning ($k^* = 0$) would yield $C_{\text{prep}} \approx 2d$---far better than either. For long proofs ($d \geq 9$), DeepSeek's context order exceeds our measurement range ($k^* > 5$), and state preparation cost becomes uncertain.
+
+\bigskip
+
+%% ========================================================================
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Quantum search algorithms.} Grover's algorithm~\cite{ref5} and its generalization to amplitude amplification~\cite{ref4} provide the foundational quadratic speedup for unstructured search. D{\"u}rr and H{\o}yer~\cite{ref6} extended this to minimum finding. Montanaro~\cite{ref7} introduced quantum backtracking for tree search with pruning predicates, achieving $O(\sqrt{T} \cdot d^{3/2})$ queries. Our contribution applies these tools to a new problem domain (learned-heuristic-guided proof search) with explicit cost models.
+
+\textbf{Quantum search with advice.} Montanaro~\cite{ref14} studied quantum search when given a probability distribution (``advice'') over the search space, showing that the query complexity depends on the advice quality. Our HBQPS construction is an instance of this framework, specialized to the setting where the advice comes from an autoregressive LLM and the oracle is a proof kernel.
+
+\textbf{Quantum theorem proving.} Sun, Ye, and Deng~\cite{ref15} concurrently proposed a framework for quantum automated theorem proving based on quantum resolution and algebraic methods. Their work focuses on quantizing the symbolic reasoning engine itself (resolution steps, Wu's algebraic method for geometry), whereas ours keeps reasoning classical and quantizes search over candidate proofs using a verifier oracle. The approaches are complementary and potentially composable: one could imagine combining a quantum reasoning primitive with heuristic-biased amplification over candidate trajectories. We expect engine-level quantization to be preferable when symbolic transition rules are compact and algebraically structured, and search-level quantization to be preferable when strong learned heuristics already exist and verification dominates cost.
+
+\textbf{Quantum NLP.} Bausch et al.~\cite{ref16} proposed quantum search decoders for sequence decoding in NLP, applying Grover-type search to find high-scoring sequences. Our work extends this direction by: (a)~using a non-uniform initial state biased by a learned policy (rather than uniform search), (b)~proving optimality, and (c)~providing gate-level feasibility analysis for a concrete oracle (type checking rather than scoring).
+
+\textbf{Quantum branch-and-bound.} Ambainis et al.~\cite{ref17} studied quantum speedups for dynamic programs. While their focus is on exact combinatorial optimization rather than noisy heuristic oracles, the shared theme is quantum acceleration of tree-structured search. Our Theorem~\ref{thm:noisy} addresses a complementary question: what happens when the pruning predicate itself is a noisy learned model.
+
+\textbf{Neural theorem proving.} The classical systems we build upon include ReProver and LeanDojo~\cite{ref3}, DeepSeek-Prover~\cite{ref2}, and AlphaProof~\cite{ref1}. These systems establish the empirical foundation for our theoretical framework: they demonstrate that learned policies achieve meaningful $p_{\text{success}}$ on hard problems, making the quantum amplification practically relevant. Hu, Zhu, and Welleck~\cite{ref20} introduced miniCTX, a benchmark testing whether neural theorem provers benefit from long file-level context (definitions, lemmas, preceding code). Their file-tuned models substantially outperform state-only models (35.9\% vs.\ 19.5\%), establishing that repository context matters for proof success. Our empirical analysis is complementary: we study \emph{proof-history} context (prior tactic steps within a single proof attempt), which is the quantity that determines quantum state preparation cost $C_{\text{prep}}$, rather than file-level or cross-file context. The two findings are consistent---context helps---but address different axes of the context dependence question.
+
+\bigskip
+
+%% ========================================================================
+\section{Discussion and Conclusion}
+\label{sec:conclusion}
+
+\subsection*{The central principle}
+
+The main message of this paper is simple: \textbf{quantum search amplifies learned heuristics by an exactly quadratic factor, and this is tight against a worst-case black-box lower bound.} The LLM provides a probability measure over candidate proofs; quantum mechanics takes the square root.
+
+This suggests a division of labor for quantum-accelerated reasoning:
+\begin{itemize}
+    \item \textbf{Classically:} Learn the distribution (train the policy).
+    \item \textbf{Quantumly:} Search the distribution (amplify the probability of finding a valid solution).
+\end{itemize}
+
+\subsection*{An empirical observation: the concentration--context tradeoff}
+
+The measurements in Section~\ref{sec:empirical} reveal an unexpected tradeoff between two components of $C_{\text{prep}}$. ReProver (encoder-decoder, state-Markov) has high branching factor ($b_{\text{eff}} = 13.7$) but zero context dependence ($k^* = 0$), yielding $C_{\text{prep}} \approx 14d$. DeepSeek (decoder-only, history-conditioned) has low branching factor ($b_{\text{eff}} = 2.1$) but non-trivial context order ($k^* = 3$--$5{+}$ depending on depth), yielding $C_{\text{prep}} \approx 19d$ for short proofs and $\approx 86d$ for medium proofs. Despite an order-of-magnitude advantage in $b_{\text{eff}}$, DeepSeek's higher $k^*$ makes its per-layer $C_{\text{prep}}$ comparable to or higher than ReProver's at all measured depths. A hypothetical architecture combining concentrated distributions ($b_{\text{eff}} \approx 2$) with state-Markov conditioning ($k^* = 0$) would yield $C_{\text{prep}} \approx 2d$---far below either model. This suggests that the optimal architecture for quantum state preparation may differ from the optimal classical architecture---a question that, to our knowledge, has not been posed before. We flag this observation as exploratory (post-hoc, $n = 2$ models) and leave systematic investigation to future work.
+
+However, Section~\ref{sec:closed_loop} shows this tradeoff is mostly academic for concentrated policies: at $b_{\text{eff}} = 2.1$, $C_{\text{prep}}$ is negligible versus $C_V \approx 10^6$ at every tested $k$ (e.g., $C_{\text{prep}} \approx 37$ at $k=2$, $78$ at $k=3$). Total cost is therefore $C_V$-dominated. The practical question is not which $k$ minimizes $C_{\text{prep}}$, but which $k$ retains enough $p_{\text{success}}$: on our prescreened subset, $k=3$ keeps most short-proof success (with a modest extra drop at $k=2$), and $k=5$ matches medium-proof success within sampling uncertainty.
+
+\subsection*{Limitations}
+
+\begin{enumerate}
+    \item \textbf{State preparation cost.} Exact autoregressive preparation has cost $O(b^d)$, comparable to the classical search space. So the quantum advantage is fundamentally in verifier-query count unless Markov truncation is valid. Section~\ref{sec:empirical} gives the first empirical support: truncation is negligible for short proofs ($k^*=3$), near-threshold for medium proofs ($k^* \approx 5$, KL = 0.04), and still insufficient for long proofs ($d \geq 9$). A union-support stress test on the 50 highest-divergence long proofs shows one-sided support is conservative (Section~\ref{sec:deepseek}). We use $b_{\text{eff}}=\exp(H)$ as a proxy, not an exact gate model; exact resources depend on full conditionals, precision, and synthesis. Our $k^*$ estimates are on gold trajectories and may differ off-policy. Section~\ref{sec:closed_loop} adds closed-loop validation on 41 prescreened theorems: $k=5$ shows no detectable success decrease, while $k=2$--$3$ retains most success ($\sim$4--6 pp drop). With $b_{\text{eff}}=2.1$, $C_{\text{prep}} \ll C_V$ at all tested $k$, so the main uncertainty is long proofs (here $n=2$).
+
+    \item \textbf{Fault tolerance required.} All results require fault-tolerant quantum computation. The circuit depths involved ($\geq 10^5$ gates per oracle call) rule out NISQ-era hardware. Early fault-tolerant machines with $\sim 10^4$ logical qubits may suffice for the Lean kernel oracle, but this is at the optimistic end of near-term projections.
+
+    \item \textbf{Constant factors.} The quadratic speedup is asymptotic. Whether it overcomes the constant-factor overhead of quantum hardware (clock rate, error correction overhead) is an engineering question we cannot resolve here.
+
+    \item \textbf{PRM quality requirement.} The noisy backtracking result (Theorem~\ref{thm:noisy}) requires assumption A4: that the PRM is better than random (by a constant gap $\epsilon$) along at least one solution path. The overhead scales as $1/\epsilon^2$, so a weak PRM (small $\epsilon$) yields a large constant factor. This is testable---one could measure per-node PRM accuracy along known solution paths on benchmark datasets. We note that classical PRM-guided search also fails if the PRM systematically prunes all valid paths; the quantum algorithm is no more fragile, but quantifies the PRM quality threshold explicitly. A practical concern is that current PRMs for mathematical reasoning can exhibit compounding systematic biases on out-of-distribution intermediate proof states, particularly in deep trees where later nodes are conditioned on unusual prefixes. Such correlated failures could violate A4 even when per-node accuracy appears adequate in isolation, making the constant-gap requirement a non-trivial empirical bar for deep proofs.
+\end{enumerate}
+
+\subsection*{Open problems}
+
+\begin{enumerate}
+    \item \textbf{Variable-depth proofs.} Our formulation assumes fixed maximum depth $d$. Extending to variable-depth proofs (where different branches terminate at different depths) requires modifying the state preparation to handle superpositions of different-length sequences.
+
+    \item \textbf{Continuous reward optimization.} Theorem~\ref{thm:noisy} relies on Montanaro's quantum backtracking~\cite{ref7}, which requires a binary pruning predicate to mark nodes as ``keep'' or ``prune.'' This forces us to threshold continuous PRM scores, discarding reward magnitude information. Can quantum algorithms work directly with continuous PRM scores (finding the highest-reward trace) without this binarization? Quantum phase estimation on the reward value is a candidate approach.
+
+    \item \textbf{Beyond worst-case lower bounds.} Theorem~\ref{thm:lower} is worst-case (uniform-policy reduction to BBBV). It leaves open whether realistic structured policy families permit stronger-than-quadratic improvements under additional assumptions (e.g., heavy-tail structure, compositional factorization, or hierarchy-aware oracles).
+
+    \item \textbf{Remaining empirical gaps.} Our framework identifies four measurable quantities that determine practical relevance: (a)~$p_{\text{success}}$ for current provers on a matched benchmark, which determines the magnitude of the quadratic advantage; (b)~the effective Markov order $k$; (c)~the per-node PRM accuracy gap $\epsilon$; and (d)~the actual reversible gate cost of a Lean kernel type-check. Section~\ref{sec:empirical} addresses (b) with the first measurements of $k$ and $b_{\text{eff}}$ for two provers, and Section~\ref{sec:closed_loop} provides the first closed-loop $p_{\text{success}}(k)$ measurements on a prescreened 41-theorem subset, partially addressing (a). However, the prescreened sample is conditioned on provability and skewed toward short proofs, so population-level $p_{\text{success}}$ on LeanDojo val---and especially per-depth $p_{\text{success}}$ for medium and long proofs---remains an open measurement. Published results give $p_{\text{success}} = 51.2\%$ for ReProver on LeanDojo val~\cite{ref3} and 60.0\% for DeepSeek-Prover-V1.5-RL on miniF2F-test~\cite{ref19}, but no matched-benchmark comparison exists. Quantities (c) and (d) are open.
+\end{enumerate}
+
+\subsection*{Conclusion}
+
+We establish that amplitude amplification gives an optimal quadratic speedup for verifier-guided proof search under a learned initial distribution. The speedup remains conditionally robust to oracle noise when the PRM has a constant pathwise accuracy gap. Our empirical pipeline (Sections~\ref{sec:empirical}--\ref{sec:closed_loop}) calibrates the framework with measured $k^*$, $b_{\text{eff}}$, and closed-loop truncation behavior. Practically, for concentrated policies ($b_{\text{eff}} \approx 2$), state preparation cost is negligible relative to verifier cost: at $k=5$ we observe no detectable closed-loop success decrease, and $k=2$--$3$ still retain most success. The dominant bottlenecks are verifier gate cost $C_V$ and hardware clock ratio $\kappa$. The framework applies broadly to generation-plus-verification systems, with formal theorem proving as a clean instantiation.
+
+\subsection*{Acknowledgments}
+
+The author used AI tools for drafting, editing, and coding support during this project, including Claude (Anthropic), ChatGPT (OpenAI), and Gemini Flash (Google). The author is solely responsible for all claims, analysis choices, and final manuscript content.
+
+\bigskip
+
+%% ========================================================================
+\begin{thebibliography}{20}
+
+\bibitem{ref1}
+Hubert, T.\ et al.
+``Olympiad-level formal mathematical reasoning with reinforcement learning.''
+\textit{Nature} (2025).
+DOI: 10.1038/s41586-025-09833-y.
+
+\bibitem{ref2}
+Ren, Z.Z.\ et al.
+``DeepSeek-Prover-V2: Advancing formal mathematical reasoning via reinforcement learning for subgoal decomposition.''
+arXiv:2504.21801, 2025.
+
+\bibitem{ref3}
+Yang, K.\ et al.
+``LeanDojo: Theorem proving with retrieval-augmented language models.''
+In \textit{Advances in Neural Information Processing Systems 36} (NeurIPS), 2023.
+
+\bibitem{ref4}
+Brassard, G., H{\o}yer, P., Mosca, M., and Tapp, A.
+``Quantum amplitude amplification and estimation.''
+\textit{Contemporary Mathematics} 305, 53--74, 2002.
+
+\bibitem{ref5}
+Grover, L.K.
+``A fast quantum mechanical algorithm for database search.''
+In \textit{Proc.\ 28th Annual ACM Symposium on Theory of Computing (STOC)}, pp.\ 212--219, 1996.
+DOI: 10.1145/237814.237866.
+
+\bibitem{ref6}
+D{\"u}rr, C.\ and H{\o}yer, P.
+``A quantum algorithm for finding the minimum.''
+arXiv:quant-ph/9607014, 1996.
+
+\bibitem{ref7}
+Montanaro, A.
+``Quantum speedup of backtracking algorithms.''
+\textit{Theory of Computing} 14(15), 1--24, 2018.
+arXiv:1509.02374.
+
+\bibitem{ref8}
+H{\o}yer, P., Mosca, M., and de Wolf, R.
+``Quantum search on bounded-error inputs.''
+In \textit{Proc.\ 30th International Colloquium on Automata, Languages and Programming (ICALP)}, LNCS 2719, pp.\ 291--299, Springer, 2003.
+DOI: 10.1007/3-540-45061-0\_25.
+
+\bibitem{ref9}
+Bennett, C.H.
+``Logical reversibility of computation.''
+\textit{IBM Journal of Research and Development} 17(6), 525--532, 1973.
+
+\bibitem{ref10}
+Shende, V.V., Bullock, S.S., and Markov, I.L.
+``Synthesis of quantum-logic circuits.''
+\textit{IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems} 25(6), 1000--1010, 2006.
+DOI: 10.1109/TCAD.2005.855930.
+
+\bibitem{ref11}
+Boyer, M., Brassard, G., H{\o}yer, P., and Tapp, A.
+``Tight bounds on quantum searching.''
+\textit{Fortschritte der Physik} 46(4--5), 493--505, 1998.
+
+\bibitem{ref12}
+Bennett, C.H., Bernstein, E., Brassard, G., and Vazirani, U.
+``Strengths and weaknesses of quantum computing.''
+\textit{SIAM Journal on Computing} 26(5), 1510--1523, 1997.
+
+\bibitem{ref13}
+Kumarappan, A.\ et al.
+``LeanAgent: Lifelong learning for formal theorem proving.''
+In \textit{Proc.\ International Conference on Learning Representations (ICLR)}, 2025.
+arXiv:2410.06209.
+
+\bibitem{ref14}
+Montanaro, A.
+``Quantum search with advice.''
+In \textit{Theory of Quantum Computation, Communication, and Cryptography (TQC 2010)}, LNCS 6519, pp.\ 77--93, Springer, 2011.
+arXiv:0908.3066.
+
+\bibitem{ref15}
+Sun, Z.-Z., Ye, Q., and Deng, D.-L.
+``Quantum automated theorem proving.''
+arXiv:2601.07953, 2026.
+
+\bibitem{ref16}
+Bausch, J., Subramanian, S., and Piddock, S.
+``A quantum search decoder for natural language processing.''
+\textit{Quantum Machine Intelligence} 3, 16, 2021.
+DOI: 10.1007/s42484-021-00041-1.
+
+\bibitem{ref17}
+Ambainis, A.\ et al.
+``Quantum speedups for exponential-time dynamic programming algorithms.''
+In \textit{Proc.\ 30th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, pp.\ 1783--1793, 2019.
+DOI: 10.1137/1.9781611975482.107.
+
+\bibitem{ref18}
+Litinski, D.
+``A game of surface codes: Large-scale quantum computing with lattice surgery.''
+\textit{Quantum} 3, 128, 2019.
+
+\bibitem{ref19}
+Xin, H.\ et al.
+``DeepSeek-Prover-V1.5: Harnessing proof assistant feedback for reinforcement learning and Monte-Carlo tree search.''
+arXiv:2408.08152, 2024.
+
+\bibitem{ref20}
+Hu, J., Zhu, T., and Welleck, S.
+``miniCTX: Neural theorem proving with (long-)contexts.''
+arXiv:2408.03350, 2024.
+
+\end{thebibliography}
+
+\end{document}

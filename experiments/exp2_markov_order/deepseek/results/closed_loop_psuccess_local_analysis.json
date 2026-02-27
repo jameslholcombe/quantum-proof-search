@@ -1,0 +1,622 @@
+{
+  "source": "/Users/jamesholcombe/Repositories/quantum_computing_notes/paper_idea/experiments/exp2_markov_order/deepseek/results/closed_loop_psuccess_results.json",
+  "seed": 42,
+  "n_bootstrap": 5000,
+  "k_levels": [
+    "full",
+    "0",
+    "1",
+    "2",
+    "3",
+    "5"
+  ],
+  "run_status": {
+    "n_selected_theorems": 44,
+    "n_completed_theorems_checkpoint": null,
+    "n_results_rows": 44,
+    "n_complete_rows_across_all_k": 41,
+    "last_saved": null
+  },
+  "analysis_available_rows": {
+    "overall": {
+      "full": {
+        "mean_theorem_success_rate": 0.4744318181818182,
+        "ci_95": [
+          0.3671875,
+          0.5823863636363636
+        ],
+        "pooled_success_rate": 0.4744318181818182,
+        "total_successes": 668,
+        "total_attempts": 1408,
+        "n_theorems": 44
+      },
+      "0": {
+        "mean_theorem_success_rate": 0.04941860465116279,
+        "ci_95": [
+          0.010174418604651164,
+          0.10757630813953462
+        ],
+        "pooled_success_rate": 0.04941860465116279,
+        "total_successes": 68,
+        "total_attempts": 1376,
+        "n_theorems": 43
+      },
+      "1": {
+        "mean_theorem_success_rate": 0.33430232558139533,
+        "ci_95": [
+          0.2303597383720931,
+          0.4440406976744186
+        ],
+        "pooled_success_rate": 0.33430232558139533,
+        "total_successes": 460,
+        "total_attempts": 1376,
+        "n_theorems": 43
+      },
+      "2": {
+        "mean_theorem_success_rate": 0.42369186046511625,
+        "ci_95": [
+          0.313953488372093,
+          0.5363372093023255
+        ],
+        "pooled_success_rate": 0.42369186046511625,
+        "total_successes": 583,
+        "total_attempts": 1376,
+        "n_theorems": 43
+      },
+      "3": {
+        "mean_theorem_success_rate": 0.4382621951219512,
+        "ci_95": [
+          0.33153582317073177,
+          0.5464939024390244
+        ],
+        "pooled_success_rate": 0.4382621951219512,
+        "total_successes": 575,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      },
+      "5": {
+        "mean_theorem_success_rate": 0.48551829268292684,
+        "ci_95": [
+          0.3742378048780488,
+          0.5937690548780485
+        ],
+        "pooled_success_rate": 0.48551829268292684,
+        "total_successes": 637,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      }
+    },
+    "delta_vs_full_unpaired": {
+      "0": {
+        "delta": -0.4250132135306554,
+        "ratio": 0.10416376549227127
+      },
+      "1": {
+        "delta": -0.14012949260042284,
+        "ratio": 0.7046372371535997
+      },
+      "2": {
+        "delta": -0.05073995771670192,
+        "ratio": 0.8930511070881493
+      },
+      "3": {
+        "delta": -0.036169623059866984,
+        "ratio": 0.9237622316342924
+      },
+      "5": {
+        "delta": 0.011086474501108667,
+        "ratio": 1.0233678983496421
+      }
+    },
+    "delta_vs_full_paired": {
+      "0": {
+        "mean_delta": -0.43531976744186046,
+        "ci_95": [
+          -0.5378088662790697,
+          -0.3321220930232558
+        ],
+        "n_theorems": 43,
+        "n_better": 0,
+        "n_worse": 39,
+        "n_same": 4
+      },
+      "1": {
+        "mean_delta": -0.1504360465116279,
+        "ci_95": [
+          -0.24055232558139536,
+          -0.06831395348837209
+        ],
+        "n_theorems": 43,
+        "n_better": 7,
+        "n_worse": 28,
+        "n_same": 8
+      },
+      "2": {
+        "mean_delta": -0.061046511627906974,
+        "ci_95": [
+          -0.12063953488372094,
+          -0.010901162790697675
+        ],
+        "n_theorems": 43,
+        "n_better": 12,
+        "n_worse": 19,
+        "n_same": 12
+      },
+      "3": {
+        "mean_delta": -0.042682926829268296,
+        "ci_95": [
+          -0.08917682926829268,
+          -0.004573170731707317
+        ],
+        "n_theorems": 41,
+        "n_better": 13,
+        "n_worse": 18,
+        "n_same": 10
+      },
+      "5": {
+        "mean_delta": 0.004573170731707317,
+        "ci_95": [
+          -0.024390243902439025,
+          0.03277439024390244
+        ],
+        "n_theorems": 41,
+        "n_better": 17,
+        "n_worse": 11,
+        "n_same": 13
+      }
+    },
+    "by_depth": {
+      "short (1-4)": {
+        "full": {
+          "mean_theorem_success_rate": 0.5274621212121212,
+          "ci_95": [
+            0.40906723484848495,
+            0.6477272727272727
+          ],
+          "n_theorems": 33
+        },
+        "0": {
+          "mean_theorem_success_rate": 0.06640625,
+          "ci_95": [
+            0.013671875,
+            0.1435546875
+          ],
+          "n_theorems": 32
+        },
+        "1": {
+          "mean_theorem_success_rate": 0.4140625,
+          "ci_95": [
+            0.28806152343750013,
+            0.54296875
+          ],
+          "n_theorems": 32
+        },
+        "2": {
+          "mean_theorem_success_rate": 0.4912109375,
+          "ci_95": [
+            0.361328125,
+            0.619140625
+          ],
+          "n_theorems": 32
+        },
+        "3": {
+          "mean_theorem_success_rate": 0.5080645161290323,
+          "ci_95": [
+            0.38807963709677434,
+            0.6330645161290323
+          ],
+          "n_theorems": 31
+        },
+        "5": {
+          "mean_theorem_success_rate": 0.532258064516129,
+          "ci_95": [
+            0.40625,
+            0.6592741935483871
+          ],
+          "n_theorems": 31
+        }
+      },
+      "medium (5-8)": {
+        "full": {
+          "mean_theorem_success_rate": 0.3645833333333333,
+          "ci_95": [
+            0.1597222222222222,
+            0.6007812499999987
+          ],
+          "n_theorems": 9
+        },
+        "0": {
+          "mean_theorem_success_rate": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "n_theorems": 9
+        },
+        "1": {
+          "mean_theorem_success_rate": 0.125,
+          "ci_95": [
+            0.013888888888888888,
+            0.291753472222221
+          ],
+          "n_theorems": 9
+        },
+        "2": {
+          "mean_theorem_success_rate": 0.2673611111111111,
+          "ci_95": [
+            0.0763888888888889,
+            0.5
+          ],
+          "n_theorems": 9
+        },
+        "3": {
+          "mean_theorem_success_rate": 0.265625,
+          "ci_95": [
+            0.0859375,
+            0.5078125
+          ],
+          "n_theorems": 8
+        },
+        "5": {
+          "mean_theorem_success_rate": 0.40234375,
+          "ci_95": [
+            0.19130859375000042,
+            0.6484375
+          ],
+          "n_theorems": 8
+        }
+      },
+      "long (9+)": {
+        "full": {
+          "mean_theorem_success_rate": 0.09375,
+          "ci_95": [
+            0.0,
+            0.1875
+          ],
+          "n_theorems": 2
+        },
+        "0": {
+          "mean_theorem_success_rate": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "n_theorems": 2
+        },
+        "1": {
+          "mean_theorem_success_rate": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "n_theorems": 2
+        },
+        "2": {
+          "mean_theorem_success_rate": 0.046875,
+          "ci_95": [
+            0.03125,
+            0.0625
+          ],
+          "n_theorems": 2
+        },
+        "3": {
+          "mean_theorem_success_rate": 0.046875,
+          "ci_95": [
+            0.03125,
+            0.0625
+          ],
+          "n_theorems": 2
+        },
+        "5": {
+          "mean_theorem_success_rate": 0.09375,
+          "ci_95": [
+            0.03125,
+            0.15625
+          ],
+          "n_theorems": 2
+        }
+      }
+    }
+  },
+  "analysis_complete_rows_only": {
+    "overall": {
+      "full": {
+        "mean_theorem_success_rate": 0.4809451219512195,
+        "ci_95": [
+          0.3711699695121952,
+          0.5899580792682925
+        ],
+        "pooled_success_rate": 0.4809451219512195,
+        "total_successes": 631,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      },
+      "0": {
+        "mean_theorem_success_rate": 0.051829268292682924,
+        "ci_95": [
+          0.011432926829268292,
+          0.11204268292682927
+        ],
+        "pooled_success_rate": 0.051829268292682924,
+        "total_successes": 68,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      },
+      "1": {
+        "mean_theorem_success_rate": 0.32926829268292684,
+        "ci_95": [
+          0.22408536585365854,
+          0.4428353658536585
+        ],
+        "pooled_success_rate": 0.32926829268292684,
+        "total_successes": 432,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      },
+      "2": {
+        "mean_theorem_success_rate": 0.4222560975609756,
+        "ci_95": [
+          0.3071646341463415,
+          0.5388719512195121
+        ],
+        "pooled_success_rate": 0.4222560975609756,
+        "total_successes": 554,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      },
+      "3": {
+        "mean_theorem_success_rate": 0.4382621951219512,
+        "ci_95": [
+          0.33153582317073177,
+          0.5464939024390244
+        ],
+        "pooled_success_rate": 0.4382621951219512,
+        "total_successes": 575,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      },
+      "5": {
+        "mean_theorem_success_rate": 0.48551829268292684,
+        "ci_95": [
+          0.3742378048780488,
+          0.5937690548780485
+        ],
+        "pooled_success_rate": 0.48551829268292684,
+        "total_successes": 637,
+        "total_attempts": 1312,
+        "n_theorems": 41
+      }
+    },
+    "delta_vs_full_unpaired": {
+      "0": {
+        "delta": -0.4291158536585366,
+        "ratio": 0.10776545166402535
+      },
+      "1": {
+        "delta": -0.15167682926829268,
+        "ratio": 0.6846275752773375
+      },
+      "2": {
+        "delta": -0.05868902439024393,
+        "ratio": 0.87797147385103
+      },
+      "3": {
+        "delta": -0.04268292682926833,
+        "ratio": 0.9112519809825673
+      },
+      "5": {
+        "delta": 0.004573170731707321,
+        "ratio": 1.0095087163232963
+      }
+    },
+    "delta_vs_full_paired": {
+      "0": {
+        "mean_delta": -0.4291158536585366,
+        "ci_95": [
+          -0.5327743902439024,
+          -0.3239329268292683
+        ],
+        "n_theorems": 41,
+        "n_better": 0,
+        "n_worse": 37,
+        "n_same": 4
+      },
+      "1": {
+        "mean_delta": -0.15167682926829268,
+        "ci_95": [
+          -0.2462080792682926,
+          -0.06554878048780488
+        ],
+        "n_theorems": 41,
+        "n_better": 7,
+        "n_worse": 26,
+        "n_same": 8
+      },
+      "2": {
+        "mean_delta": -0.0586890243902439,
+        "ci_95": [
+          -0.12195121951219512,
+          -0.007621951219512195
+        ],
+        "n_theorems": 41,
+        "n_better": 12,
+        "n_worse": 18,
+        "n_same": 11
+      },
+      "3": {
+        "mean_delta": -0.042682926829268296,
+        "ci_95": [
+          -0.08917682926829268,
+          -0.004573170731707317
+        ],
+        "n_theorems": 41,
+        "n_better": 13,
+        "n_worse": 18,
+        "n_same": 10
+      },
+      "5": {
+        "mean_delta": 0.004573170731707317,
+        "ci_95": [
+          -0.024390243902439025,
+          0.03277439024390244
+        ],
+        "n_theorems": 41,
+        "n_better": 17,
+        "n_worse": 11,
+        "n_same": 13
+      }
+    },
+    "by_depth": {
+      "short (1-4)": {
+        "full": {
+          "mean_theorem_success_rate": 0.5282258064516129,
+          "ci_95": [
+            0.4032258064516129,
+            0.6532258064516129
+          ],
+          "n_theorems": 31
+        },
+        "0": {
+          "mean_theorem_success_rate": 0.06854838709677419,
+          "ci_95": [
+            0.014112903225806451,
+            0.14717741935483872
+          ],
+          "n_theorems": 31
+        },
+        "1": {
+          "mean_theorem_success_rate": 0.4022177419354839,
+          "ci_95": [
+            0.2772177419354839,
+            0.5352822580645161
+          ],
+          "n_theorems": 31
+        },
+        "2": {
+          "mean_theorem_success_rate": 0.48185483870967744,
+          "ci_95": [
+            0.3487903225806452,
+            0.6149193548387096
+          ],
+          "n_theorems": 31
+        },
+        "3": {
+          "mean_theorem_success_rate": 0.5080645161290323,
+          "ci_95": [
+            0.38807963709677434,
+            0.6330645161290323
+          ],
+          "n_theorems": 31
+        },
+        "5": {
+          "mean_theorem_success_rate": 0.532258064516129,
+          "ci_95": [
+            0.40625,
+            0.6592741935483871
+          ],
+          "n_theorems": 31
+        }
+      },
+      "medium (5-8)": {
+        "full": {
+          "mean_theorem_success_rate": 0.39453125,
+          "ci_95": [
+            0.16796875,
+            0.65234375
+          ],
+          "n_theorems": 8
+        },
+        "0": {
+          "mean_theorem_success_rate": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "n_theorems": 8
+        },
+        "1": {
+          "mean_theorem_success_rate": 0.12890625,
+          "ci_95": [
+            0.0078125,
+            0.30859375
+          ],
+          "n_theorems": 8
+        },
+        "2": {
+          "mean_theorem_success_rate": 0.28515625,
+          "ci_95": [
+            0.078125,
+            0.5390625
+          ],
+          "n_theorems": 8
+        },
+        "3": {
+          "mean_theorem_success_rate": 0.265625,
+          "ci_95": [
+            0.0859375,
+            0.5078125
+          ],
+          "n_theorems": 8
+        },
+        "5": {
+          "mean_theorem_success_rate": 0.40234375,
+          "ci_95": [
+            0.19130859375000042,
+            0.6484375
+          ],
+          "n_theorems": 8
+        }
+      },
+      "long (9+)": {
+        "full": {
+          "mean_theorem_success_rate": 0.09375,
+          "ci_95": [
+            0.0,
+            0.1875
+          ],
+          "n_theorems": 2
+        },
+        "0": {
+          "mean_theorem_success_rate": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "n_theorems": 2
+        },
+        "1": {
+          "mean_theorem_success_rate": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "n_theorems": 2
+        },
+        "2": {
+          "mean_theorem_success_rate": 0.046875,
+          "ci_95": [
+            0.03125,
+            0.0625
+          ],
+          "n_theorems": 2
+        },
+        "3": {
+          "mean_theorem_success_rate": 0.046875,
+          "ci_95": [
+            0.03125,
+            0.0625
+          ],
+          "n_theorems": 2
+        },
+        "5": {
+          "mean_theorem_success_rate": 0.09375,
+          "ci_95": [
+            0.03125,
+            0.15625
+          ],
+          "n_theorems": 2
+        }
+      }
+    }
+  }
+}

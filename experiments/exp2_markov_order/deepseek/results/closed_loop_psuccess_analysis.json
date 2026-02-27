@@ -1,0 +1,249 @@
+{
+  "source": "/content/drive/My Drive/deepseek_experiment/closed_loop_psuccess_results.json",
+  "n_theorems": 44,
+  "k_levels": [
+    "full",
+    "0",
+    "1",
+    "2",
+    "3",
+    "5"
+  ],
+  "overall": {
+    "full": {
+      "mean_theorem_success_rate": 0.4744318181818182,
+      "ci_95": [
+        0.3671875,
+        0.5823863636363636
+      ],
+      "pooled_success_rate": 0.4744318181818182,
+      "total_successes": 668,
+      "total_attempts": 1408
+    },
+    "0": {
+      "mean_theorem_success_rate": 0.048295454545454544,
+      "ci_95": [
+        0.009943181818181818,
+        0.10369318181818182
+      ],
+      "pooled_success_rate": 0.04941860465116279,
+      "total_successes": 68,
+      "total_attempts": 1376
+    },
+    "1": {
+      "mean_theorem_success_rate": 0.32670454545454547,
+      "ci_95": [
+        0.2237038352272728,
+        0.4360973011363634
+      ],
+      "pooled_success_rate": 0.33430232558139533,
+      "total_successes": 460,
+      "total_attempts": 1376
+    },
+    "2": {
+      "mean_theorem_success_rate": 0.4140625,
+      "ci_95": [
+        0.3039595170454546,
+        0.5255681818181818
+      ],
+      "pooled_success_rate": 0.42369186046511625,
+      "total_successes": 583,
+      "total_attempts": 1376
+    },
+    "3": {
+      "mean_theorem_success_rate": 0.4083806818181818,
+      "ci_95": [
+        0.3053977272727273,
+        0.5156427556818179
+      ],
+      "pooled_success_rate": 0.4382621951219512,
+      "total_successes": 575,
+      "total_attempts": 1312
+    },
+    "5": {
+      "mean_theorem_success_rate": 0.4524147727272727,
+      "ci_95": [
+        0.3458806818181818,
+        0.5603870738636362
+      ],
+      "pooled_success_rate": 0.48551829268292684,
+      "total_successes": 637,
+      "total_attempts": 1312
+    }
+  },
+  "by_depth": {
+    "short (1-4)": {
+      "full": {
+        "mean_theorem_success_rate": 0.5274621212121212,
+        "ci_95": [
+          0.40906723484848495,
+          0.6477272727272727
+        ],
+        "n_theorems": 33
+      },
+      "0": {
+        "mean_theorem_success_rate": 0.06439393939393939,
+        "ci_95": [
+          0.014204545454545454,
+          0.14109848484848486
+        ],
+        "n_theorems": 33
+      },
+      "1": {
+        "mean_theorem_success_rate": 0.4015151515151515,
+        "ci_95": [
+          0.2793560606060606,
+          0.5265151515151515
+        ],
+        "n_theorems": 33
+      },
+      "2": {
+        "mean_theorem_success_rate": 0.47632575757575757,
+        "ci_95": [
+          0.3531960227272728,
+          0.6051136363636364
+        ],
+        "n_theorems": 33
+      },
+      "3": {
+        "mean_theorem_success_rate": 0.4772727272727273,
+        "ci_95": [
+          0.35984848484848486,
+          0.596614583333333
+        ],
+        "n_theorems": 33
+      },
+      "5": {
+        "mean_theorem_success_rate": 0.5,
+        "ci_95": [
+          0.3787878787878788,
+          0.6221590909090909
+        ],
+        "n_theorems": 33
+      }
+    },
+    "medium (5-8)": {
+      "full": {
+        "mean_theorem_success_rate": 0.3645833333333333,
+        "ci_95": [
+          0.1597222222222222,
+          0.6007812499999987
+        ],
+        "n_theorems": 9
+      },
+      "0": {
+        "mean_theorem_success_rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.0
+        ],
+        "n_theorems": 9
+      },
+      "1": {
+        "mean_theorem_success_rate": 0.125,
+        "ci_95": [
+          0.013888888888888888,
+          0.291753472222221
+        ],
+        "n_theorems": 9
+      },
+      "2": {
+        "mean_theorem_success_rate": 0.2673611111111111,
+        "ci_95": [
+          0.0763888888888889,
+          0.5
+        ],
+        "n_theorems": 9
+      },
+      "3": {
+        "mean_theorem_success_rate": 0.2361111111111111,
+        "ci_95": [
+          0.06944444444444445,
+          0.4583333333333333
+        ],
+        "n_theorems": 9
+      },
+      "5": {
+        "mean_theorem_success_rate": 0.3576388888888889,
+        "ci_95": [
+          0.15625,
+          0.5972222222222222
+        ],
+        "n_theorems": 9
+      }
+    },
+    "long (9+)": {
+      "full": {
+        "mean_theorem_success_rate": 0.09375,
+        "ci_95": [
+          0.0,
+          0.1875
+        ],
+        "n_theorems": 2
+      },
+      "0": {
+        "mean_theorem_success_rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.0
+        ],
+        "n_theorems": 2
+      },
+      "1": {
+        "mean_theorem_success_rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.0
+        ],
+        "n_theorems": 2
+      },
+      "2": {
+        "mean_theorem_success_rate": 0.046875,
+        "ci_95": [
+          0.03125,
+          0.0625
+        ],
+        "n_theorems": 2
+      },
+      "3": {
+        "mean_theorem_success_rate": 0.046875,
+        "ci_95": [
+          0.03125,
+          0.0625
+        ],
+        "n_theorems": 2
+      },
+      "5": {
+        "mean_theorem_success_rate": 0.09375,
+        "ci_95": [
+          0.03125,
+          0.15625
+        ],
+        "n_theorems": 2
+      }
+    }
+  },
+  "notes": "Closed-loop success measured by actual LeanDojo verification. Each attempt samples one tactic per step from DeepSeek under context truncation level k.",
+  "delta_vs_full": {
+    "0": {
+      "delta": -0.42613636363636365,
+      "ratio": 0.10179640718562874
+    },
+    "1": {
+      "delta": -0.1477272727272727,
+      "ratio": 0.688622754491018
+    },
+    "2": {
+      "delta": -0.06036931818181818,
+      "ratio": 0.8727544910179641
+    },
+    "3": {
+      "delta": -0.06605113636363635,
+      "ratio": 0.8607784431137725
+    },
+    "5": {
+      "delta": -0.02201704545454547,
+      "ratio": 0.9535928143712574
+    }
+  }
+}

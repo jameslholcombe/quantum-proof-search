@@ -1,0 +1,621 @@
+{
+  "source": "/Users/jamesholcombe/Repositories/quantum_computing_notes/paper_idea/experiments/exp2_markov_order/deepseek/union_support_results.json",
+  "scope": "top 50 long proofs (d >= 9) by KL(5)",
+  "selection_bias_note": "Top-N long proofs ranked by original KL(5). This is a stress test, not a random sample.",
+  "floor_hit_note": "Floor-hit counts not available in Cell 11 output. compute_distribution return values were not stored.",
+  "n_theorems": 50,
+  "n_steps": 932,
+  "candidate_overlap": {
+    "mean_full_cands": 4.3873390557939915,
+    "mean_union_cands": 16.627682403433475,
+    "mean_new_cands": 12.240343347639485,
+    "frac_new_in_union": 0.683177677523268,
+    "steps_zero_new": 54,
+    "n_full_cands_distribution": {
+      "eq_1": 141,
+      "eq_2": 147,
+      "ge_3": 644
+    },
+    "per_k_new": {
+      "0": {
+        "mean": 3.107296137339056,
+        "median": 3.0
+      },
+      "1": {
+        "mean": 3.3068669527896994,
+        "median": 3.0
+      },
+      "2": {
+        "mean": 2.5547210300429186,
+        "median": 2.0
+      },
+      "3": {
+        "mean": 1.849785407725322,
+        "median": 1.0
+      },
+      "5": {
+        "mean": 1.4216738197424892,
+        "median": 1.0
+      }
+    }
+  },
+  "kl_comparison": {
+    "0": {
+      "n_paired_steps": 932,
+      "mean_original": 4.110789136808601,
+      "mean_union": 15.338998062452143,
+      "mean_full_only": 4.110789136808602,
+      "delta_mean": 11.228208925643543,
+      "delta_pct": 273.13998728624955,
+      "n_steps_up": 845,
+      "n_steps_down": 32,
+      "n_steps_same": 55,
+      "bootstrap_delta": {
+        "mean": 10.985596315601107,
+        "ci_lower": 9.707475381870546,
+        "ci_upper": 12.240966150634558
+      }
+    },
+    "1": {
+      "n_paired_steps": 932,
+      "mean_original": 3.3786146985774455,
+      "mean_union": 8.411736139761341,
+      "mean_full_only": 3.378614698577447,
+      "delta_mean": 5.033121441183896,
+      "delta_pct": 148.96997409331922,
+      "n_steps_up": 748,
+      "n_steps_down": 72,
+      "n_steps_same": 112,
+      "bootstrap_delta": {
+        "mean": 4.739652491759567,
+        "ci_lower": 4.1727519230080645,
+        "ci_upper": 5.3235883064041625
+      }
+    },
+    "2": {
+      "n_paired_steps": 932,
+      "mean_original": 2.8994412491307124,
+      "mean_union": 5.87615993947557,
+      "mean_full_only": 2.899441249130713,
+      "delta_mean": 2.9767186903448573,
+      "delta_pct": 102.66525287371535,
+      "n_steps_up": 670,
+      "n_steps_down": 95,
+      "n_steps_same": 167,
+      "bootstrap_delta": {
+        "mean": 2.8232274785762117,
+        "ci_lower": 2.4138790911088757,
+        "ci_upper": 3.2514767877194752
+      }
+    },
+    "3": {
+      "n_paired_steps": 932,
+      "mean_original": 2.4273760840088743,
+      "mean_union": 4.545163977112517,
+      "mean_full_only": 2.4273760840088743,
+      "delta_mean": 2.1177878931036425,
+      "delta_pct": 87.24597342188777,
+      "n_steps_up": 608,
+      "n_steps_down": 105,
+      "n_steps_same": 219,
+      "bootstrap_delta": {
+        "mean": 1.9927295658315152,
+        "ci_lower": 1.6687968689524433,
+        "ci_upper": 2.3301166706852863
+      }
+    },
+    "5": {
+      "n_paired_steps": 932,
+      "mean_original": 1.8702511144628473,
+      "mean_union": 3.1127127897565097,
+      "mean_full_only": 1.8702511144628473,
+      "delta_mean": 1.2424616752936624,
+      "delta_pct": 66.43287982483082,
+      "n_steps_up": 499,
+      "n_steps_down": 117,
+      "n_steps_same": 316,
+      "bootstrap_delta": {
+        "mean": 1.0651340711608785,
+        "ci_lower": 0.7877674457624627,
+        "ci_upper": 1.3596727302669325
+      }
+    }
+  },
+  "parity_check": {
+    "0": {
+      "n_paired": 932,
+      "mean_abs_diff": 3.8882577031419496e-15,
+      "max_abs_diff": 4.973799150320701e-14,
+      "correlation": 1.0
+    },
+    "1": {
+      "n_paired": 932,
+      "mean_abs_diff": 3.241038126808375e-15,
+      "max_abs_diff": 6.394884621840902e-14,
+      "correlation": 1.0
+    },
+    "2": {
+      "n_paired": 932,
+      "mean_abs_diff": 2.6948128844047906e-15,
+      "max_abs_diff": 7.460698725481052e-14,
+      "correlation": 0.9999999999999998
+    },
+    "3": {
+      "n_paired": 932,
+      "mean_abs_diff": 2.3777251626838328e-15,
+      "max_abs_diff": 7.105427357601002e-14,
+      "correlation": 0.9999999999999998
+    },
+    "5": {
+      "n_paired": 932,
+      "mean_abs_diff": 1.831110445079231e-15,
+      "max_abs_diff": 4.440892098500626e-14,
+      "correlation": 1.0
+    }
+  },
+  "stratified_by_n_full_cands": {
+    "n_full_cands = 1": {
+      "n": 141,
+      "mean_original": 0.0,
+      "mean_union": 2.162294752224009,
+      "mean_delta": 2.162294752224009,
+      "bootstrap_ci": [
+        1.420066848444243,
+        3.015008765001636
+      ],
+      "n_up": 74,
+      "n_down": 0,
+      "n_same": 67,
+      "p_delta_gt_5": 0.14184397163120568
+    },
+    "n_full_cands = 2": {
+      "n": 147,
+      "mean_original": 0.9474316008516035,
+      "mean_union": 2.3072397628636443,
+      "mean_delta": 1.3598081620120412,
+      "bootstrap_ci": [
+        0.7663261186868106,
+        2.0254606785057288
+      ],
+      "n_up": 79,
+      "n_down": 11,
+      "n_same": 57,
+      "p_delta_gt_5": 0.10884353741496598
+    },
+    "n_full_cands >= 3": {
+      "n": 644,
+      "mean_original": 2.4903751449599194,
+      "mean_union": 3.5046591845474016,
+      "mean_delta": 1.014284039587482,
+      "bootstrap_ci": [
+        0.7726136746701833,
+        1.2751769845220369
+      ],
+      "n_up": 346,
+      "n_down": 106,
+      "n_same": 192,
+      "p_delta_gt_5": 0.07142857142857142
+    },
+    "n_full_cands <= 2": {
+      "n": 288,
+      "mean_original": 0.4835848796013393,
+      "mean_union": 2.236277101404656,
+      "mean_delta": 1.752692221803317,
+      "bootstrap_ci": [
+        1.2844705817064568,
+        2.2820560290156626
+      ],
+      "n_up": 153,
+      "n_down": 11,
+      "n_same": 124,
+      "p_delta_gt_5": 0.125
+    }
+  },
+  "per_theorem": [
+    {
+      "theorem": "WeierstrassCurve.Affine.addPolynomial_slope",
+      "depth": 30,
+      "n_steps": 30,
+      "mean_kl5_original": 5.559422703940739,
+      "mean_kl5_union": 6.199278353402345,
+      "mean_kl5_delta": 0.6398556494616061
+    },
+    {
+      "theorem": "MeasureTheory.smul_le_stoppedValue_hitting",
+      "depth": 15,
+      "n_steps": 15,
+      "mean_kl5_original": 4.705277466309471,
+      "mean_kl5_union": 6.8556189153122995,
+      "mean_kl5_delta": 2.1503414490028288
+    },
+    {
+      "theorem": "summable_indicator_mod_iff_summable",
+      "depth": 12,
+      "n_steps": 12,
+      "mean_kl5_original": 4.137294530648766,
+      "mean_kl5_union": 3.4467032450371717,
+      "mean_kl5_delta": -0.6905912856115939
+    },
+    {
+      "theorem": "NNReal.strictConcaveOn_rpow",
+      "depth": 15,
+      "n_steps": 15,
+      "mean_kl5_original": 3.979287526700563,
+      "mean_kl5_union": 4.525085806388609,
+      "mean_kl5_delta": 0.5457982796880461
+    },
+    {
+      "theorem": "CategoryTheory.FreeBicategory.normalize_naturality",
+      "depth": 16,
+      "n_steps": 16,
+      "mean_kl5_original": 3.5403954599946448,
+      "mean_kl5_union": 6.195431463281778,
+      "mean_kl5_delta": 2.6550360032871336
+    },
+    {
+      "theorem": "ModularGroup.abs_c_le_one",
+      "depth": 29,
+      "n_steps": 29,
+      "mean_kl5_original": 3.288669675761686,
+      "mean_kl5_union": 5.409542400566327,
+      "mean_kl5_delta": 2.120872724804641
+    },
+    {
+      "theorem": "PFun.mem_fix_iff",
+      "depth": 38,
+      "n_steps": 38,
+      "mean_kl5_original": 3.2532695273119607,
+      "mean_kl5_union": 6.635940024446306,
+      "mean_kl5_delta": 3.3826704971343453
+    },
+    {
+      "theorem": "LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable'",
+      "depth": 11,
+      "n_steps": 11,
+      "mean_kl5_original": 3.089673682410682,
+      "mean_kl5_union": 4.440917781233584,
+      "mean_kl5_delta": 1.3512440988229022
+    },
+    {
+      "theorem": "Urysohns.CU.continuous_lim",
+      "depth": 27,
+      "n_steps": 27,
+      "mean_kl5_original": 2.9712932477256397,
+      "mean_kl5_union": 5.470139874445515,
+      "mean_kl5_delta": 2.498846626719875
+    },
+    {
+      "theorem": "PiNat.cylinder_longestPrefix_eq_of_longestPrefix_lt_firstDiff",
+      "depth": 14,
+      "n_steps": 14,
+      "mean_kl5_original": 2.424805092898875,
+      "mean_kl5_union": 5.714240288917584,
+      "mean_kl5_delta": 3.2894351960187094
+    },
+    {
+      "theorem": "MeasureTheory.Measure.integral_isMulLeftInvariant_isMulRightInvariant_combo",
+      "depth": 73,
+      "n_steps": 73,
+      "mean_kl5_original": 2.3543327547147292,
+      "mean_kl5_union": 4.717018420069693,
+      "mean_kl5_delta": 2.362685665354964
+    },
+    {
+      "theorem": "HurwitzZeta.hurwitzZetaEven_one_sub_two_mul_nat",
+      "depth": 12,
+      "n_steps": 12,
+      "mean_kl5_original": 2.239052940349809,
+      "mean_kl5_union": 3.8780296880743115,
+      "mean_kl5_delta": 1.6389767477245023
+    },
+    {
+      "theorem": "UniqueFactorizationMonoid.multiplicative_of_coprime",
+      "depth": 30,
+      "n_steps": 30,
+      "mean_kl5_original": 2.094323457088375,
+      "mean_kl5_union": 2.114898488426038,
+      "mean_kl5_delta": 0.02057503133766314
+    },
+    {
+      "theorem": "MeasureTheory.L1.setToL1_congr_left'",
+      "depth": 9,
+      "n_steps": 9,
+      "mean_kl5_original": 2.07050968675583,
+      "mean_kl5_union": 1.879782822411426,
+      "mean_kl5_delta": -0.190726864344404
+    },
+    {
+      "theorem": "MeasureTheory.setLIntegral_tilted'",
+      "depth": 13,
+      "n_steps": 13,
+      "mean_kl5_original": 1.803879236785818,
+      "mean_kl5_union": 1.6365767303324907,
+      "mean_kl5_delta": -0.16730250645332734
+    },
+    {
+      "theorem": "PiTensorProduct.injectiveSeminorm_le_projectiveSeminorm",
+      "depth": 17,
+      "n_steps": 17,
+      "mean_kl5_original": 1.7564790279521343,
+      "mean_kl5_union": 2.7314544069982563,
+      "mean_kl5_delta": 0.974975379046122
+    },
+    {
+      "theorem": "Equiv.Perm.closure_cycle_adjacent_swap",
+      "depth": 43,
+      "n_steps": 43,
+      "mean_kl5_original": 1.6520125539805386,
+      "mean_kl5_union": 3.507844550054144,
+      "mean_kl5_delta": 1.8558319960736054
+    },
+    {
+      "theorem": "AList.union_comm_of_disjoint",
+      "depth": 20,
+      "n_steps": 20,
+      "mean_kl5_original": 1.5587627032914506,
+      "mean_kl5_union": 3.9426086522761046,
+      "mean_kl5_delta": 2.383845948984654
+    },
+    {
+      "theorem": "Polynomial.isNilpotent_iff",
+      "depth": 19,
+      "n_steps": 19,
+      "mean_kl5_original": 1.5419990310332812,
+      "mean_kl5_union": 3.6549365061993004,
+      "mean_kl5_delta": 2.112937475166019
+    },
+    {
+      "theorem": "Equiv.Perm.nodup_toList",
+      "depth": 26,
+      "n_steps": 26,
+      "mean_kl5_original": 1.5335231415991144,
+      "mean_kl5_union": 2.4714998417103566,
+      "mean_kl5_delta": 0.9379767001112422
+    },
+    {
+      "theorem": "Batteries.RBNode.Path.zoom_del",
+      "depth": 17,
+      "n_steps": 17,
+      "mean_kl5_original": 1.5236720505447219,
+      "mean_kl5_union": 2.4395878649440284,
+      "mean_kl5_delta": 0.9159158143993065
+    },
+    {
+      "theorem": "Turing.TM1to1.stepAux_read",
+      "depth": 19,
+      "n_steps": 19,
+      "mean_kl5_original": 1.5235048234558421,
+      "mean_kl5_union": 1.9310421824569641,
+      "mean_kl5_delta": 0.407537359001122
+    },
+    {
+      "theorem": "MeasureTheory.lintegral_nnnorm_condexpL2_le",
+      "depth": 18,
+      "n_steps": 18,
+      "mean_kl5_original": 1.424783074832004,
+      "mean_kl5_union": 1.8203838361606972,
+      "mean_kl5_delta": 0.39560076132869315
+    },
+    {
+      "theorem": "Nat.count_modEq_card",
+      "depth": 12,
+      "n_steps": 12,
+      "mean_kl5_original": 1.424265420574135,
+      "mean_kl5_union": 0.9086929141862911,
+      "mean_kl5_delta": -0.5155725063878439
+    },
+    {
+      "theorem": "MvQPF.has_good_supp_iff",
+      "depth": 30,
+      "n_steps": 30,
+      "mean_kl5_original": 1.394177227026627,
+      "mean_kl5_union": 2.0553244224590066,
+      "mean_kl5_delta": 0.6611471954323795
+    },
+    {
+      "theorem": "Finset.Colex.IsInitSeg.exists_initSeg",
+      "depth": 12,
+      "n_steps": 12,
+      "mean_kl5_original": 1.3300322076878657,
+      "mean_kl5_union": 1.5632319971615545,
+      "mean_kl5_delta": 0.2331997894736888
+    },
+    {
+      "theorem": "FintypeCat.Skeleton.is_skeletal",
+      "depth": 12,
+      "n_steps": 12,
+      "mean_kl5_original": 1.2586756672357742,
+      "mean_kl5_union": 5.223381043894538,
+      "mean_kl5_delta": 3.964705376658763
+    },
+    {
+      "theorem": "Equiv.Perm.isThreeCycle_sq_of_three_mem_cycleType_five",
+      "depth": 12,
+      "n_steps": 12,
+      "mean_kl5_original": 1.230472517070618,
+      "mean_kl5_union": 1.4255715012315378,
+      "mean_kl5_delta": 0.19509898416091964
+    },
+    {
+      "theorem": "MeasureTheory.exists_upperSemicontinuous_le_integral_le",
+      "depth": 23,
+      "n_steps": 23,
+      "mean_kl5_original": 1.1622745257811726,
+      "mean_kl5_union": 1.8549135766755143,
+      "mean_kl5_delta": 0.6926390508943416
+    },
+    {
+      "theorem": "ArithmeticFunction.sum_moebius_mul_log_eq",
+      "depth": 14,
+      "n_steps": 14,
+      "mean_kl5_original": 1.050478189347574,
+      "mean_kl5_union": 2.8943799081121377,
+      "mean_kl5_delta": 1.8439017187645637
+    },
+    {
+      "theorem": "Trivialization.Prod.continuous_to_fun",
+      "depth": 14,
+      "n_steps": 14,
+      "mean_kl5_original": 1.0432344544939736,
+      "mean_kl5_union": 1.6102963155323202,
+      "mean_kl5_delta": 0.5670618610383467
+    },
+    {
+      "theorem": "SimpleGraph.IsAcyclic.path_unique",
+      "depth": 21,
+      "n_steps": 21,
+      "mean_kl5_original": 1.0323579205501785,
+      "mean_kl5_union": 1.1356965404723514,
+      "mean_kl5_delta": 0.10333861992217286
+    },
+    {
+      "theorem": "QPF.suppPreservation_iff_liftpPreservation",
+      "depth": 11,
+      "n_steps": 11,
+      "mean_kl5_original": 1.0261976192320552,
+      "mean_kl5_union": 2.719393530950286,
+      "mean_kl5_delta": 1.693195911718231
+    },
+    {
+      "theorem": "Set.exists_seq_iSup_eq_top_iff_countable",
+      "depth": 13,
+      "n_steps": 13,
+      "mean_kl5_original": 0.9580686503049238,
+      "mean_kl5_union": 2.1817462983633242,
+      "mean_kl5_delta": 1.2236776480584004
+    },
+    {
+      "theorem": "ENNReal.trichotomy\u2082",
+      "depth": 9,
+      "n_steps": 9,
+      "mean_kl5_original": 0.953132991980054,
+      "mean_kl5_union": 1.389531135816128,
+      "mean_kl5_delta": 0.436398143836074
+    },
+    {
+      "theorem": "NumberField.Units.dirichletUnitTheorem.exists_unit",
+      "depth": 19,
+      "n_steps": 19,
+      "mean_kl5_original": 0.9306595182759889,
+      "mean_kl5_union": 1.528082570359663,
+      "mean_kl5_delta": 0.5974230520836741
+    },
+    {
+      "theorem": "CategoryTheory.Limits.biproduct.whiskerEquiv_inv_eq_lift",
+      "depth": 11,
+      "n_steps": 11,
+      "mean_kl5_original": 0.9133490208042992,
+      "mean_kl5_union": 2.317293810706995,
+      "mean_kl5_delta": 1.4039447899026958
+    },
+    {
+      "theorem": "Nat.minFac_has_prop",
+      "depth": 10,
+      "n_steps": 10,
+      "mean_kl5_original": 0.8943482958393588,
+      "mean_kl5_union": 1.0656794565091225,
+      "mean_kl5_delta": 0.17133116066976373
+    },
+    {
+      "theorem": "MeasureTheory.ae_const_le_iff_forall_lt_measure_zero",
+      "depth": 28,
+      "n_steps": 28,
+      "mean_kl5_original": 0.8836362598672481,
+      "mean_kl5_union": 2.0613835401082783,
+      "mean_kl5_delta": 1.17774728024103
+    },
+    {
+      "theorem": "IsAssociatedPrime.eq_radical",
+      "depth": 15,
+      "n_steps": 15,
+      "mean_kl5_original": 0.8265574855387915,
+      "mean_kl5_union": 1.0184562553698722,
+      "mean_kl5_delta": 0.19189876983108067
+    },
+    {
+      "theorem": "padicNorm.int_eq_one_iff",
+      "depth": 20,
+      "n_steps": 20,
+      "mean_kl5_original": 0.7565311446959395,
+      "mean_kl5_union": 1.130921053943395,
+      "mean_kl5_delta": 0.3743899092474554
+    },
+    {
+      "theorem": "singleton_span_mem_normalizedFactors_of_mem_normalizedFactors",
+      "depth": 13,
+      "n_steps": 13,
+      "mean_kl5_original": 0.7554614535847815,
+      "mean_kl5_union": 0.8228141478455305,
+      "mean_kl5_delta": 0.06735269426074908
+    },
+    {
+      "theorem": "CategoryTheory.IsKernelPair.comp_of_mono",
+      "depth": 12,
+      "n_steps": 12,
+      "mean_kl5_original": 0.7220229387944977,
+      "mean_kl5_union": 0.8949768573648128,
+      "mean_kl5_delta": 0.17295391857031506
+    },
+    {
+      "theorem": "HNNExtension.NormalWord.unitsSMul_cancels_iff",
+      "depth": 11,
+      "n_steps": 11,
+      "mean_kl5_original": 0.703272223134382,
+      "mean_kl5_union": 3.0239950449030064,
+      "mean_kl5_delta": 2.3207228217686247
+    },
+    {
+      "theorem": "KaehlerDifferential.span_range_derivation",
+      "depth": 17,
+      "n_steps": 17,
+      "mean_kl5_original": 0.6943471675777946,
+      "mean_kl5_union": 1.5310358165819837,
+      "mean_kl5_delta": 0.8366886490041892
+    },
+    {
+      "theorem": "Matroid.Basis.map",
+      "depth": 10,
+      "n_steps": 10,
+      "mean_kl5_original": 0.6697975629776851,
+      "mean_kl5_union": 1.6367722855974036,
+      "mean_kl5_delta": 0.9669747226197185
+    },
+    {
+      "theorem": "PythagoreanTriple.gcd_dvd",
+      "depth": 16,
+      "n_steps": 16,
+      "mean_kl5_original": 0.6691778851825606,
+      "mean_kl5_union": 1.3734679969538255,
+      "mean_kl5_delta": 0.7042901117712649
+    },
+    {
+      "theorem": "hasFTaylorSeriesUpToOn_univ_iff",
+      "depth": 19,
+      "n_steps": 19,
+      "mean_kl5_original": 0.6451540441918637,
+      "mean_kl5_union": 1.392613725166826,
+      "mean_kl5_delta": 0.7474596809749623
+    },
+    {
+      "theorem": "IntermediateField.restrictScalars_adjoin_of_algEquiv",
+      "depth": 11,
+      "n_steps": 11,
+      "mean_kl5_original": 0.6330341562131488,
+      "mean_kl5_union": 0.700951915579108,
+      "mean_kl5_delta": 0.06791775936595912
+    },
+    {
+      "theorem": "NonemptyFinLinOrd.mono_iff_injective",
+      "depth": 14,
+      "n_steps": 14,
+      "mean_kl5_original": 0.6286995339417655,
+      "mean_kl5_union": 1.3931772310455062,
+      "mean_kl5_delta": 0.7644776971037407
+    }
+  ],
+  "hidden_divergence": {
+    "n_steps": 65,
+    "frac": 0.06974248927038626,
+    "mean_union_kl5": 4.73251904310655
+  }
+}

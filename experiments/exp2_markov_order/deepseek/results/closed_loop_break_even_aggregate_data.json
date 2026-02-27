@@ -1,0 +1,67 @@
+{
+  "source": "/Users/jamesholcombe/Repositories/quantum_computing_notes/paper_idea/experiments/exp2_markov_order/deepseek/results/closed_loop_psuccess_results.json",
+  "series": {
+    "x_levels": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "5",
+      "full"
+    ],
+    "observed_retention": [
+      0.31793852193975686,
+      0.8243680605390593,
+      0.936002525594224,
+      0.9540306216086201,
+      1.0047900087440642,
+      1.0
+    ],
+    "observed_ci_95": [
+      [
+        0.15630975245469647,
+        0.472056414732279
+      ],
+      [
+        0.7128990190081803,
+        0.9219088531616964
+      ],
+      [
+        0.8633929320601518,
+        0.9926920375278384
+      ],
+      [
+        0.9040195278142513,
+        0.9945761770564182
+      ],
+      [
+        0.9746784900789868,
+        1.0349327776845925
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "required_retention": [
+      0.9998612367894465,
+      0.9998797139146866,
+      0.9999185158776909,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "beneficial": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ],
+    "n_theorems": 41,
+    "d_ref": 4,
+    "b_eff": 2.1,
+    "c_v": 1000000.0
+  }
+}

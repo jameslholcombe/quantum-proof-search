@@ -1,0 +1,22 @@
+{
+  "gates": {
+    "P1": true,
+    "P2": true,
+    "P3": true,
+    "P4": true,
+    "P5": true,
+    "mean_kl_0": 2.137325850830722,
+    "beam_hit_rate": 0.18766066838046272,
+    "n_informative": 122,
+    "mean_kl_0_informative": 4.342752841876687,
+    "mean_kl_3_informative": 1.676802560835375
+  },
+  "passed": true,
+  "config": {
+    "model_name": "deepseek-ai/DeepSeek-Prover-V1.5-RL",
+    "num_beams": 32,
+    "max_new_tokens": 128,
+    "epsilon_floor": 1e-20,
+    "seed": 42
+  }
+}

@@ -1,0 +1,494 @@
+{
+  "config": {
+    "model": "kaiyuy/leandojo-lean4-tacgen-byt5-small",
+    "num_beams": 16,
+    "max_inp_seq_len": 2048,
+    "max_oup_seq_len": 512,
+    "length_penalty": 0.0,
+    "num_problems": 5,
+    "data_path": "../ReProver/data/leandojo_benchmark_4/random/val.json",
+    "device": "mps"
+  },
+  "summary": {
+    "total_steps": 19,
+    "top1_accuracy": 0.21052631578947367,
+    "top5_accuracy": 0.2631578947368421,
+    "topB_accuracy": 0.2631578947368421,
+    "mean_entropy": 1.6116444229296656,
+    "median_entropy": 1.613099801511537,
+    "mean_top1_prob": 0.46447647178800405,
+    "mean_candidates": 16.0,
+    "mean_time_per_step": 5.849535000951667,
+    "total_time": 111.14116501808167,
+    "sanity_checks_passed": "5/5"
+  },
+  "results": [
+    {
+      "theorem": "WithLp.prod_nnnorm_eq_add",
+      "depth": 2,
+      "steps": [
+        {
+          "step": 0,
+          "ground_truth": "ext",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "symm",
+            "rcases eq_or_ne p 0 with (rfl | hp)",
+            "lift f to \u211d\u22650 using hp",
+            "lift f to \u211d using hp",
+            "rcases f with \u27e8f', rfl\u27e9"
+          ],
+          "top5_probs": [
+            0.7546403045695662,
+            0.053089916822233414,
+            0.050680183409701346,
+            0.032085602308928034,
+            0.031031906826598062
+          ],
+          "max_prob": 0.7546403045695662,
+          "entropy": 1.0939000112270625,
+          "time_sec": 8.972903966903687
+        },
+        {
+          "step": 1,
+          "ground_truth": "simp [prod_norm_eq_add (p.toReal_pos_iff_ne_top.mpr hp)]",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "push_cast",
+            "norm_cast",
+            "symm",
+            "simp",
+            "rw [ENNReal.rpow_one]"
+          ],
+          "top5_probs": [
+            0.5885628000120775,
+            0.22057756615423685,
+            0.1326259268353312,
+            0.05023795462906436,
+            0.003452652475140538
+          ],
+          "max_prob": 0.5885628000120775,
+          "entropy": 1.1175410354290165,
+          "time_sec": 6.5863728523254395
+        }
+      ]
+    },
+    {
+      "theorem": "exists_sum_eq_one_iff_pairwise_coprime'",
+      "depth": 2,
+      "steps": [
+        {
+          "step": 0,
+          "ground_truth": "convert exists_sum_eq_one_iff_pairwise_coprime Finset.univ_nonempty (s := s) using 1",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "constructor",
+            "simp",
+            "rfl",
+            "refine \u27e8fun h \u21a6?_, fun h \u21a6?_\u27e9",
+            "simp_rw [Finset.pairwise_singleton]"
+          ],
+          "top5_probs": [
+            0.6906630196348527,
+            0.2583627744497835,
+            0.036542900219601805,
+            0.004482460689888033,
+            0.0036435840082637075
+          ],
+          "max_prob": 0.6906630196348527,
+          "entropy": 0.812995685276548,
+          "time_sec": 9.474452018737793
+        },
+        {
+          "step": 1,
+          "ground_truth": "simp only [Function.onFun, pairwise_subtype_iff_pairwise_finset', coe_univ, Set.pairwise_univ]",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "simp",
+            "constructor",
+            "exact Iff.rfl",
+            "rfl",
+            "refine \u27e8fun h \u21a6?_, fun h \u21a6?_\u27e9"
+          ],
+          "top5_probs": [
+            0.34522353855778765,
+            0.2350294240442664,
+            0.20390462143103663,
+            0.14293129716009864,
+            0.020413186909393238
+          ],
+          "max_prob": 0.34522353855778765,
+          "entropy": 1.6544997998700839,
+          "time_sec": 6.778119802474976
+        }
+      ]
+    },
+    {
+      "theorem": "finrank_eq_one_iff_of_nonzero",
+      "depth": 3,
+      "steps": [
+        {
+          "step": 0,
+          "ground_truth": "simpa using (basisSingleton Unit h v nz).span_eq",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "rw [eq_top_iff]",
+            "simp",
+            "simp [h]",
+            "apply eq_top_of_finrank_eq",
+            "exact eq_top_of_finrank_eq h"
+          ],
+          "top5_probs": [
+            0.30293378471159427,
+            0.2838329676063964,
+            0.219623877335992,
+            0.053030618934718034,
+            0.024255707727489535
+          ],
+          "max_prob": 0.30293378471159427,
+          "entropy": 1.8113106639745071,
+          "time_sec": 4.552337169647217
+        },
+        {
+          "step": 1,
+          "ground_truth": "convert s.ge",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "rintro x -",
+            "intro x _",
+            "simp",
+            "intro x hx",
+            "intro x"
+          ],
+          "top5_probs": [
+            0.2815117538937737,
+            0.26547903329967243,
+            0.19132568080641435,
+            0.08430746938304154,
+            0.039761469237262204
+          ],
+          "max_prob": 0.2815117538937737,
+          "entropy": 1.938769764246954,
+          "time_sec": 4.203909873962402
+        },
+        {
+          "step": 2,
+          "ground_truth": "simp",
+          "gt_rank": 0,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "simp",
+            "ext",
+            "ext x",
+            "ext v",
+            "exact Subtype.range_coe"
+          ],
+          "top5_probs": [
+            0.46284099403278045,
+            0.32346351996982514,
+            0.11738213590381756,
+            0.02097800826878822,
+            0.014242459063701134
+          ],
+          "max_prob": 0.46284099403278045,
+          "entropy": 1.4183250091851862,
+          "time_sec": 4.506206035614014
+        }
+      ]
+    },
+    {
+      "theorem": "List.findIdx_le_length",
+      "depth": 4,
+      "steps": [
+        {
+          "step": 0,
+          "ground_truth": "by_cases e : \u2203 x \u2208 xs, p x",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "simp [findIdx_def]",
+            "simp",
+            "unfold findIdx",
+            "apply findIdx_le",
+            "rw [findIdx_def]"
+          ],
+          "top5_probs": [
+            0.24829900971354907,
+            0.14506694297938055,
+            0.11437706422544697,
+            0.09687874556020472,
+            0.09200211206212942
+          ],
+          "max_prob": 0.24829900971354907,
+          "entropy": 2.352729076777356,
+          "time_sec": 4.770122051239014
+        },
+        {
+          "step": 1,
+          "ground_truth": "exact (findIdx_lt_length_of_exists e).le",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "unfold findIdx",
+            "exact findIdx_le e",
+            "rcases e with \u27e8y, ys, hy\u27e9",
+            "obtain \u27e8y, hy, h\u27e9 := e",
+            "rw [findIdx_eq_self]"
+          ],
+          "top5_probs": [
+            0.12081332220462371,
+            0.1100645857473679,
+            0.08465439815139865,
+            0.07994328969563065,
+            0.07667492277522603
+          ],
+          "max_prob": 0.12081332220462371,
+          "entropy": 2.6784101835260623,
+          "time_sec": 3.9968807697296143
+        },
+        {
+          "step": 2,
+          "ground_truth": "push_neg at e",
+          "gt_rank": 0,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "push_neg at e",
+            "exact findIdx_le e",
+            "rw [findIdx_eq_getElem e]",
+            "rw [findIdx_eq_self]",
+            "simp only [findIdx_eq_self]"
+          ],
+          "top5_probs": [
+            0.6808171876967306,
+            0.08397882902154491,
+            0.07969197662275279,
+            0.07043508123522842,
+            0.021776738225524964
+          ],
+          "max_prob": 0.6808171876967306,
+          "entropy": 1.2502096746285,
+          "time_sec": 5.666718006134033
+        },
+        {
+          "step": 3,
+          "ground_truth": "exact (findIdx_eq_length.mpr e).le",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "apply findIdx_le",
+            "exact findIdx_le e",
+            "rw [findIdx_eq_self]",
+            "apply findIdx_le_length",
+            "rw [findIdx_eq_getElem xs]"
+          ],
+          "top5_probs": [
+            0.25200863200533996,
+            0.15493571432203618,
+            0.10113864731388604,
+            0.0969830647731606,
+            0.09149087275603007
+          ],
+          "max_prob": 0.25200863200533996,
+          "entropy": 2.3637617102821404,
+          "time_sec": 4.248679876327515
+        }
+      ]
+    },
+    {
+      "theorem": "MeasureTheory.Lp.snorm_lim_le_liminf_snorm",
+      "depth": 8,
+      "steps": [
+        {
+          "step": 0,
+          "ground_truth": "obtain rfl|hp0 := eq_or_ne p 0",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "by_cases hE : CompleteSpace E",
+            "swap",
+            "rcases eq_or_ne p 0 with (rfl | hp)",
+            "rcases eq_or_ne p \u221e with (rfl | hp)",
+            "rw [snorm_exponent_le_liminf_snorm hf h_lim]"
+          ],
+          "top5_probs": [
+            0.5086595199639332,
+            0.3056591325192937,
+            0.035025046741175334,
+            0.026306829205354043,
+            0.026223380677535584
+          ],
+          "max_prob": 0.5086595199639332,
+          "entropy": 1.445611053956918,
+          "time_sec": 6.778530120849609
+        },
+        {
+          "step": 1,
+          "ground_truth": "by_cases hp_top : p = \u221e",
+          "gt_rank": 0,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "by_cases hp_top : p = \u221e",
+            "swap",
+            "rw [snorm_eq_snorm' hp0]",
+            "rw [snorm_eq_lintegral_rpow_nnnorm hp0]",
+            "rcases eq_or_ne p \u221e with (rfl | hp_pos)"
+          ],
+          "top5_probs": [
+            0.3642521541862084,
+            0.3596629198454919,
+            0.12131870921213016,
+            0.037447741442224826,
+            0.037374797453277625
+          ],
+          "max_prob": 0.3642521541862084,
+          "entropy": 1.613099801511537,
+          "time_sec": 5.819713830947876
+        },
+        {
+          "step": 2,
+          "ground_truth": "simp_rw [snorm_eq_snorm' hp0 hp_top]",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "swap",
+            "rw [snorm_eq_snorm' hp0 hp_top]",
+            "by_cases hp_top : p = \u221e",
+            "by_cases hp_zero : p = 0",
+            "rw [snorm_eq_snorm' hp0 hp_top, snorm']"
+          ],
+          "top5_probs": [
+            0.4407584540065585,
+            0.1674154537748508,
+            0.16647650293866872,
+            0.12545219322219806,
+            0.01763702177277112
+          ],
+          "max_prob": 0.4407584540065585,
+          "entropy": 1.6768909967027388,
+          "time_sec": 6.201905965805054
+        },
+        {
+          "step": 3,
+          "ground_truth": "have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "rw [snorm']",
+            "simp_rw [snorm']",
+            "swap",
+            "rw [snorm'_eq_snorm' hp0 hp_top]",
+            "rw [snorm'_eq_liminf_snorm' hf hp0 hp_top]"
+          ],
+          "top5_probs": [
+            0.5654933907393924,
+            0.21388477118760876,
+            0.19381974599221058,
+            0.016388247940941344,
+            0.005305854080036515
+          ],
+          "max_prob": 0.5654933907393924,
+          "entropy": 1.1034926634055104,
+          "time_sec": 6.746424913406372
+        },
+        {
+          "step": 4,
+          "ground_truth": "exact snorm'_lim_le_liminf_snorm' hp_pos hf h_lim",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "rw [snorm']",
+            "swap",
+            "simp_rw [snorm']",
+            "have hp_pos' : 0 < p.toReal := ENNReal.coe_pos.2 hp_pos",
+            "have hp_pos' : 0 < p.toReal := ENNReal.toReal_pos"
+          ],
+          "top5_probs": [
+            0.7253968767281415,
+            0.14351110649782264,
+            0.11344789213117516,
+            0.0028622307263656967,
+            0.002315322414557351
+          ],
+          "max_prob": 0.7253968767281415,
+          "entropy": 0.8727693056910829,
+          "time_sec": 7.2950050830841064
+        },
+        {
+          "step": 5,
+          "ground_truth": "simp",
+          "gt_rank": 0,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "simp",
+            "simp [snorm]",
+            "simp [snorm_exponent_zero]",
+            "rw [snorm_zero]",
+            "rw [snorm_exponent_zero]"
+          ],
+          "top5_probs": [
+            0.8019150102235242,
+            0.025909042321551317,
+            0.024812834059773473,
+            0.023246642032574448,
+            0.017349362629180062
+          ],
+          "max_prob": 0.8019150102235242,
+          "entropy": 1.0115728023890536,
+          "time_sec": 5.182868003845215
+        },
+        {
+          "step": 6,
+          "ground_truth": "simp_rw [hp_top]",
+          "gt_rank": 4,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "simp [hp_top]",
+            "simp [hp_top, snormEssSup]",
+            "simp_rw [hp_top, snormEssSup]",
+            "simp only [hp_top, snormEssSup]",
+            "simp_rw [hp_top]"
+          ],
+          "top5_probs": [
+            0.45533759306071175,
+            0.18338602254518238,
+            0.1063100279773076,
+            0.052460114651950746,
+            0.04410423111570962
+          ],
+          "max_prob": 0.45533759306071175,
+          "entropy": 1.849118549423361,
+          "time_sec": 4.670323848724365
+        },
+        {
+          "step": 7,
+          "ground_truth": "exact snorm_exponent_top_lim_le_liminf_snorm_exponent_top h_lim",
+          "gt_rank": null,
+          "num_candidates": 16,
+          "top5_tactics": [
+            "simp [hp_top]",
+            "simp [hp_top, snormEssSup]",
+            "simp only [hp_top, snormEssSup]",
+            "simp",
+            "simp [snorm_exponent_top]"
+          ],
+          "top5_probs": [
+            0.23492561803092987,
+            0.09402095906834619,
+            0.08228613626629068,
+            0.07972291845085432,
+            0.06630801645945454
+          ],
+          "max_prob": 0.23492561803092987,
+          "entropy": 2.5562362481600256,
+          "time_sec": 4.689690828323364
+        }
+      ]
+    }
+  ]
+}

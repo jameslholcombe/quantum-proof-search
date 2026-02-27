@@ -1,0 +1,37 @@
+{
+  "overall": {
+    "mean_entropy": 2.614751497185728,
+    "ci_entropy": [
+      2.5781991543625162,
+      2.65008569664703
+    ],
+    "effective_branching_factor": 13.663820458125901,
+    "mean_top1_prob": 0.33056835031746695,
+    "top1_accuracy": 0.11643192488262911,
+    "top5_accuracy": 0.20751173708920187,
+    "beam_accuracy": 0.3208920187793427
+  },
+  "by_depth": {
+    "short (1-4)": {
+      "n_problems": 729,
+      "n_steps": 1361,
+      "mean_entropy": 2.5785848093032824,
+      "top1_rate": 0.1289437585733882,
+      "beam_rate": 0.34099222679469593
+    },
+    "medium (5-8)": {
+      "n_problems": 141,
+      "n_steps": 862,
+      "mean_entropy": 2.697699800376796,
+      "top1_rate": 0.11350894967916243,
+      "beam_rate": 0.3095069233367106
+    },
+    "long (9+)": {
+      "n_problems": 125,
+      "n_steps": 2037,
+      "mean_entropy": 2.732109934916631,
+      "top1_rate": 0.11384403610237913,
+      "beam_rate": 0.31625263571625667
+    }
+  }
+}

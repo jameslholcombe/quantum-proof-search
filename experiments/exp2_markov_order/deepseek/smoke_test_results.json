@@ -1,0 +1,40 @@
+{
+  "gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G5": true
+  },
+  "config": {
+    "model_name": "deepseek-ai/DeepSeek-Prover-V1.5-RL",
+    "num_beams": 32,
+    "max_new_tokens": 128,
+    "epsilon_floor": 1e-20,
+    "seed": 42
+  },
+  "versions": {
+    "model_name": "deepseek-ai/DeepSeek-Prover-V1.5-RL",
+    "transformers": "5.0.0",
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.12 (main, Oct 10 2025, 08:52:57) [GCC 11.4.0]",
+    "tokenizer_vocab_size": 100000,
+    "seed": 42,
+    "num_beams": 32,
+    "max_new_tokens": 128,
+    "epsilon_floor": 1e-20,
+    "model_revision": "40a760138c68038d9869a436077c16b654b1cc72",
+    "tokenizer_revision": "unknown",
+    "prompt_template_hash": "db928ffcd7dc974f",
+    "data_commit": "29dcec074de168ac2bf835a77ef68bbe069194c5",
+    "declarations_extracted": 919,
+    "declarations_fallback": 76,
+    "num_problems": 995,
+    "total_steps": 4260,
+    "gpu": "NVIDIA A100-SXM4-80GB",
+    "gpu_memory_gb": 79.3,
+    "model_memory_gb": 12.9
+  },
+  "passed": true
+}
